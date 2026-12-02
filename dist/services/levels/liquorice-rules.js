@@ -114,7 +114,7 @@ export function certifyLiquoriceBoard(definition) {
     const { board, refillState, gemTypes, gemWeights, specials, witness, liquorice } = definition;
     if (!Array.isArray(witness) || witness.length === 0)
         throw new Error('liquorice_certify_no_witness');
-    let state = { board, specials: specials || blankSpecials(board.length), refillState };
+    let state = { board, specials: specials || blankSpecials(board.length), refillState, liquorice };
     let score = 0;
     const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
     let liquoriceCleared = 0;
@@ -128,7 +128,7 @@ export function certifyLiquoriceBoard(definition) {
         const cleared = applyLiquoriceClear(next, state.liquorice || blankLiquorice(board.length));
         state.liquorice = cleared.liquorice;
         liquoriceCleared += cleared.liquoriceCleared || 0;
-        state = { board: next.board, specials: next.specials, refillState: next.refillState };
+        state = { board: next.board, specials: next.specials, refillState: next.refillState, liquorice: cleared.liquorice };
     }
     const remaining = liquoriceCount(state.liquorice || blankLiquorice(board.length));
     if (remaining > 0)

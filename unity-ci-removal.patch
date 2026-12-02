@@ -1,0 +1,316 @@
+diff --git a/.github/workflows/android.yml b/.github/workflows/android.yml
+deleted file mode 100644
+index 7ad62e6..0000000
+--- a/.github/workflows/android.yml
++++ /dev/null
+@@ -1,51 +0,0 @@
+-name: Unity Android Build
+-
+-on:
+-  push:
+-    branches: [ main, master, '**/release/**', 'cursor/**' ]
+-  pull_request:
+-
+-jobs:
+-  build-android:
+-    runs-on: ubuntu-latest
+-    steps:
+-      - name: Checkout repository
+-        uses: actions/checkout@v4
+-        with:
+-          lfs: true
+-
+-      - name: Cache Unity packages
+-        uses: actions/cache@v4
+-        with:
+-          path: |
+-            ~/.cache/unity
+-            Library
+-            Temp
+-          key: ${{ runner.os }}-unity-android-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
+-          restore-keys: |
+-            ${{ runner.os }}-unity-android-
+-
+-      - name: Unity - Android Build
+-        uses: game-ci/unity-builder@v4
+-        env:
+-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+-        with:
+-          unityVersion: 2024.3.0f1
+-          targetPlatform: Android
+-          projectPath: unity-refactored
+-          allowDirtyBuild: true
+-          # Optional keystore inputs (placeholders)
+-          androidKeystoreName: user.keystore
+-          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+-          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+-          androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+-          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+-
+-      - name: Upload Android build artifact
+-        uses: actions/upload-artifact@v4
+-        if: always()
+-        with:
+-          name: android-build
+-          path: build/Android
+-          retention-days: 30
+diff --git a/.github/workflows/ci-cd.yml b/.github/workflows/ci-cd.yml
+index 78de8df..ef81d1f 100644
+--- a/.github/workflows/ci-cd.yml
++++ b/.github/workflows/ci-cd.yml
+@@ -98,17 +98,16 @@ jobs:
+     needs: test
+     strategy:
+       matrix:
+-        service: [
+-          api-gateway,
+-          graphql-service,
+-          game-service,
+-          economy-service,
+-          analytics-service,
+-          security-service,
+-          unity-service,
+-          websocket-service,
+-          ai-service
+-        ]
++        # Only services with a docker/<name>/Dockerfile. graphql-service,
++        # websocket-service and unity-service were listed here but never had
++        # one, so those matrix legs failed at the build step.
++        service:
++          - api-gateway
++          - game-service
++          - economy-service
++          - analytics-service
++          - security-service
++          - ai-service
+ 
+     steps:
+     - name: Checkout code
+@@ -330,47 +329,10 @@ jobs:
+         webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+       if: always()
+ 
+-  # Unity Cloud Integration
+-  unity-deploy:
+-    runs-on: ubuntu-latest
+-    needs: [integration-tests]
+-    if: github.ref == 'refs/heads/main'
+-
+-    steps:
+-    - name: Checkout code
+-      uses: actions/checkout@v4
+-
+-    - name: Setup Unity
+-      uses: game-ci/unity-setup@v2
+-      with:
+-        unity-version: 2024.3.0f1
+-
+-    - name: Deploy Unity Cloud Code
+-      run: |
+-        npm run unity:deploy-cloud-code
+-      env:
+-        UNITY_PROJECT_ID: ${{ secrets.UNITY_PROJECT_ID }}
+-        UNITY_ENV_ID: ${{ secrets.UNITY_ENV_ID }}
+-        UNITY_ORG_ID: ${{ secrets.UNITY_ORG_ID }}
+-        UNITY_CLIENT_ID: ${{ secrets.UNITY_CLIENT_ID }}
+-        UNITY_CLIENT_SECRET: ${{ secrets.UNITY_CLIENT_SECRET }}
+-        UNITY_API_TOKEN: ${{ secrets.UNITY_API_TOKEN }}
+-
+-    - name: Deploy Unity Economy
+-      run: |
+-        npm run unity:deploy-economy
+-      env:
+-        UNITY_PROJECT_ID: ${{ secrets.UNITY_PROJECT_ID }}
+-        UNITY_ENV_ID: ${{ secrets.UNITY_ENV_ID }}
+-        UNITY_ORG_ID: ${{ secrets.UNITY_ORG_ID }}
+-        UNITY_CLIENT_ID: ${{ secrets.UNITY_CLIENT_ID }}
+-        UNITY_CLIENT_SECRET: ${{ secrets.UNITY_CLIENT_SECRET }}
+-        UNITY_API_TOKEN: ${{ secrets.UNITY_API_TOKEN }}
+-
+   # Cleanup
+   cleanup:
+     runs-on: ubuntu-latest
+-    needs: [deploy-staging, deploy-production, unity-deploy]
++    needs: [deploy-staging, deploy-production]
+     if: always()
+ 
+     steps:
+diff --git a/.github/workflows/daily-package-updates.yml b/.github/workflows/daily-package-updates.yml
+index 0094786..09c782a 100644
+--- a/.github/workflows/daily-package-updates.yml
++++ b/.github/workflows/daily-package-updates.yml
+@@ -91,27 +91,6 @@ jobs:
+             --force-update=$FORCE_UPDATE \
+             --update-major=$UPDATE_MAJOR
+ 
+-      - name: Test WebGL build
+-        uses: game-ci/unity-builder@v4
+-        env:
+-          UNITY_EMAIL: ${{ env.UNITY_EMAIL }}
+-          UNITY_PASSWORD: ${{ env.UNITY_PASSWORD }}
+-        with:
+-          unityVersion: ${{ env.UNITY_VERSION }}
+-          targetPlatform: WebGL
+-          projectPath: unity-refactored
+-          allowDirtyBuild: true
+-
+-      - name: Test Android build
+-        uses: game-ci/unity-builder@v4
+-        env:
+-          UNITY_EMAIL: ${{ env.UNITY_EMAIL }}
+-          UNITY_PASSWORD: ${{ env.UNITY_PASSWORD }}
+-        with:
+-          unityVersion: ${{ env.UNITY_VERSION }}
+-          targetPlatform: Android
+-          projectPath: unity-refactored
+-          allowDirtyBuild: true
+ 
+       - name: Upload update report
+         uses: actions/upload-artifact@v4
+@@ -135,7 +114,7 @@ jobs:
+             
+             ### Updates Applied
+             - Check the update report in the artifacts for detailed information
+-            - All builds have been tested and are passing
++            - Unit tests and the browser build were run; Unity builds are not part of this pipeline
+             
+             ### Changes
+             - Updated Unity packages to latest versions
+diff --git a/.github/workflows/ios.yml b/.github/workflows/ios.yml
+deleted file mode 100644
+index 20cdf9c..0000000
+--- a/.github/workflows/ios.yml
++++ /dev/null
+@@ -1,46 +0,0 @@
+-name: Unity iOS Build
+-
+-on:
+-  push:
+-    branches: [ main, master, '**/release/**', 'cursor/**' ]
+-  pull_request:
+-
+-jobs:
+-  build-ios:
+-    runs-on: macos-14
+-    steps:
+-      - name: Checkout repository
+-        uses: actions/checkout@v4
+-        with:
+-          lfs: true
+-
+-      - name: Cache Unity packages
+-        uses: actions/cache@v4
+-        with:
+-          path: |
+-            ~/.cache/unity
+-            Library
+-            Temp
+-          key: ${{ runner.os }}-unity-ios-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
+-          restore-keys: |
+-            ${{ runner.os }}-unity-ios-
+-
+-      - name: Unity - iOS Build
+-        uses: game-ci/unity-builder@v4
+-        env:
+-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+-        with:
+-          unityVersion: 2024.3.0f1
+-          targetPlatform: iOS
+-          projectPath: unity-refactored
+-          allowDirtyBuild: true
+-
+-      - name: Upload iOS Xcode project
+-        uses: actions/upload-artifact@v4
+-        if: always()
+-        with:
+-          name: ios-xcode
+-          path: build/iOS
+-          retention-days: 30
+-      # Optional signing/build steps can follow using your Apple certificates
+diff --git a/.github/workflows/optimized-ci-cd.yml b/.github/workflows/optimized-ci-cd.yml
+index 9a49598..401aaf8 100644
+--- a/.github/workflows/optimized-ci-cd.yml
++++ b/.github/workflows/optimized-ci-cd.yml
+@@ -119,71 +119,11 @@ jobs:
+     - name: Run performance check
+       run: npm run performance || echo "Performance check completed with warnings"
+ 
+-  # Job 3: Unity Build & Test (Consolidated)
+-  unity-build:
+-    name: Unity Build & Test
+-    runs-on: ubuntu-latest
+-    needs: test
+-    if: github.event.inputs.skip_tests != true
+-    steps:
+-    - name: Checkout repository
+-      uses: actions/checkout@v4
+-      with:
+-        fetch-depth: 0
+-        lfs: true
+-
+-    - name: Cache Unity packages
+-      uses: actions/cache@v4
+-      with:
+-        path: |
+-          ~/.cache/unity
+-          Library
+-          Temp
+-        key: ${{ runner.os }}-unity-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
+-        restore-keys: |
+-          ${{ runner.os }}-unity-
+-
+-    - name: Setup Unity
+-      uses: game-ci/unity-setup@v2
+-      with:
+-        unity-version: ${{ env.UNITY_VERSION }}
+-
+-    - name: Run Unity Tests
+-      uses: game-ci/unity-test-runner@v3
+-      env:
+-        UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+-        UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+-      with:
+-        projectPath: unity
+-        testMode: all
+-        artifactsPath: test-results
+-        githubToken: ${{ secrets.GITHUB_TOKEN }}
+-
+-    - name: Build Unity (Windows)
+-      uses: game-ci/unity-builder@v4
+-      env:
+-        UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+-        UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+-      with:
+-        targetPlatform: StandaloneWindows64
+-        projectPath: unity
+-        buildName: EvergreenPuzzler
+-        buildPath: build/Windows
+-        versioning: Custom
+-        version: ${{ github.run_number }}
+-
+-    - name: Upload Unity Build
+-      uses: actions/upload-artifact@v4
+-      with:
+-        name: unity-build-${{ github.run_number }}
+-        path: build/Windows
+-        retention-days: 30
+-
+   # Job 4: Deployment (Consolidated)
+   deploy:
+     name: Deploy
+     runs-on: ubuntu-latest
+-    needs: [test, unity-build]
++    needs: [test]
+     if: |
+       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || 
+        github.event_name == 'workflow_dispatch') && 
+@@ -270,6 +210,5 @@ jobs:
+         echo "## 📊 Pipeline Summary" >> $GITHUB_STEP_SUMMARY
+         echo "**Code Quality:** ${{ needs.code-quality.result }}" >> $GITHUB_STEP_SUMMARY
+         echo "**Testing:** ${{ needs.test.result }}" >> $GITHUB_STEP_SUMMARY
+-        echo "**Unity Build:** ${{ needs.unity-build.result }}" >> $GITHUB_STEP_SUMMARY
+         echo "**Deployment:** ${{ needs.deploy.result }}" >> $GITHUB_STEP_SUMMARY
+         echo "**Overall:** ${{ needs.deploy.result == 'success' && '✅ SUCCESS' || '❌ FAILED' }}" >> $GITHUB_STEP_SUMMARY
+\ No newline at end of file

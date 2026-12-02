@@ -17,8 +17,8 @@ const SEASON = {
   xpEvents: { level_complete: 50, daily_login: 10 },
   tiers: [
     { level: 1, xp: 0, free: { coins: 100 }, premium: { coins: 200 } },
-    { level: 2, xp: 100, free: { item: 'bomb', amount: 1 }, premium: { coins: 500 } },
-    { level: 3, xp: 250, free: { coins: 200 }, premium: { item: 'rainbow', amount: 1 } },
+    { level: 2, xp: 100, free: { item: 'blast', amount: 1 }, premium: { coins: 500 } },
+    { level: 3, xp: 250, free: { coins: 200 }, premium: { item: 'prism', amount: 1 } },
   ],
 };
 
@@ -119,9 +119,9 @@ describe('battle pass', () => {
     seed(id, (economy) => { economy.battlePass = { active: true, season: 3, xp: 120, claimed: { free: [], premium: [] } }; });
     const res = await claim(token, { level: 2, track: 'free' });
     assert.equal(res.status, 200);
-    assert.deepEqual(res.json.result.reward, { item: 'bomb', amount: 1 });
+    assert.deepEqual(res.json.result.reward, { item: 'blast', amount: 1 });
     const data = await call('GET', '/api/account-economy/data', { token });
-    assert.equal(data.json.data.inventory.powerups.bomb, 1);
+    assert.equal(data.json.data.inventory.powerups.blast, 1);
   });
 
   it('keeps the premium track locked, since the free server has no purchases', async () => {

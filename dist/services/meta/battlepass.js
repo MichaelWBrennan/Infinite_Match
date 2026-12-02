@@ -6,8 +6,8 @@
  * Rewards are either coins (`{ coins: n }`) or a power-up from the item catalog
  * (`{ item: 'blast', amount: n }`). Gems are not part of the game and are not accepted.
  */
-import { ITEM_CATALOG } from '../economy/item-catalog.js';
-export const POWERUP_IDS = Object.freeze(Object.keys(ITEM_CATALOG).filter((id) => ITEM_CATALOG[id].category === 'powerups'));
+import { POWERUP_IDS } from '../economy/item-catalog.js';
+export { POWERUP_IDS };
 export const MAX_COINS_PER_REWARD = 10000;
 export const MAX_ITEMS_PER_REWARD = 10;
 export class BattlePassError extends Error {

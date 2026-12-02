@@ -83,11 +83,12 @@ export function progressView(playerEconomy: any, season: any, { owned, nowMs }: 
     };
     tiers: any;
 };
-export const POWERUP_IDS: readonly string[];
+export { POWERUP_IDS };
 export const MAX_COINS_PER_REWARD: 10000;
 export const MAX_ITEMS_PER_REWARD: 10;
 export class BattlePassError extends Error {
     constructor(code: any);
     code: any;
 }
+import { POWERUP_IDS } from '../economy/item-catalog.js';
 //# sourceMappingURL=battlepass.d.ts.map

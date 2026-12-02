@@ -73,7 +73,7 @@ export function certifyJellyBoard(definition) {
     const { board, refillState, gemTypes, gemWeights, specials, witness, jelly } = definition;
     if (!Array.isArray(witness) || witness.length === 0)
         throw new Error('jelly_certify_no_witness');
-    let state = { board, specials: specials || blankSpecials(board.length), refillState };
+    let state = { board, specials: specials || blankSpecials(board.length), refillState, jelly };
     let score = 0;
     const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
     let jellyCleared = 0;
@@ -87,7 +87,7 @@ export function certifyJellyBoard(definition) {
         const cleared = applyJellyClear(next, state.jelly || blankJelly(board.length));
         state.jelly = cleared.jelly;
         jellyCleared += cleared.jellyCleared || 0;
-        state = { board: next.board, specials: next.specials, refillState: next.refillState };
+        state = { board: next.board, specials: next.specials, refillState: next.refillState, jelly: cleared.jelly };
     }
     const remaining = jellyCount(state.jelly || blankJelly(board.length));
     if (remaining > 0)

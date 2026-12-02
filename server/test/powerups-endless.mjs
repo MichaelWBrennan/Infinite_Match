@@ -55,25 +55,25 @@ describe('power-ups and endless mode', () => {
 
   it('spends a power-up from the inventory into a receipt, once per use id', async () => {
     const { token, id } = await newPlayer();
-    editEconomy(id, (e) => { e.inventory.powerups.bomb = 1; });
+    editEconomy(id, (e) => { e.inventory.powerups.blast = 1; });
     const attempt = await spend(token, { level: 1, mode: 'classic', rulesVersion: 5 });
 
     const used = await call('POST', '/api/account-economy/powerup/use', {
-      token, body: { powerupId: 'bomb', attemptId: attempt.attemptId, useId: 'use-1' },
+      token, body: { powerupId: 'blast', attemptId: attempt.attemptId, useId: 'use-1' },
     });
     assert.equal(used.status, 200);
     assert.equal(used.json.result.reused, false);
     assert.match(used.json.result.receiptId, /^[0-9a-f-]{36}$/);
-    assert.equal((await data(token)).inventory.powerups.bomb, undefined);
+    assert.equal((await data(token)).inventory.powerups.blast, undefined);
 
     const retry = await call('POST', '/api/account-economy/powerup/use', {
-      token, body: { powerupId: 'bomb', attemptId: attempt.attemptId, useId: 'use-1' },
+      token, body: { powerupId: 'blast', attemptId: attempt.attemptId, useId: 'use-1' },
     });
     assert.equal(retry.json.result.reused, true);
     assert.equal(retry.json.result.receiptId, used.json.result.receiptId);
 
     const none = await call('POST', '/api/account-economy/powerup/use', {
-      token, body: { powerupId: 'bomb', attemptId: attempt.attemptId, useId: 'use-2' },
+      token, body: { powerupId: 'blast', attemptId: attempt.attemptId, useId: 'use-2' },
     });
     assert.equal(none.status, 400);
     assert.equal(none.json.error, 'insufficient_powerup');
@@ -81,27 +81,27 @@ describe('power-ups and endless mode', () => {
 
   it('rejects unknown power-ups and power-ups on attempts with no replayable board', async () => {
     const { token, id } = await newPlayer();
-    editEconomy(id, (e) => { e.inventory.powerups.star = 1; });
+    editEconomy(id, (e) => { e.inventory.powerups.nova = 1; });
     const bad = await call('POST', '/api/account-economy/powerup/use', { token, body: { powerupId: 'nuke', attemptId: 'x' } });
     assert.equal(bad.json.error, 'invalid_powerup');
     const legacy = await spend(token, { level: 2 });
     const res = await call('POST', '/api/account-economy/powerup/use', {
-      token, body: { powerupId: 'star', attemptId: legacy.attemptId },
+      token, body: { powerupId: 'nova', attemptId: legacy.attemptId },
     });
     assert.equal(res.json.error, 'powerups_need_a_replayable_level');
   });
 
   it('pays a verified win that uses a power-up receipt', async () => {
     const { token, id } = await newPlayer();
-    editEconomy(id, (e) => { e.inventory.powerups.bomb = 1; });
+    editEconomy(id, (e) => { e.inventory.powerups.blast = 1; });
     const attempt = await spend(token, { level: 1, mode: 'classic', rulesVersion: 5 });
     const used = await call('POST', '/api/account-economy/powerup/use', {
-      token, body: { powerupId: 'bomb', attemptId: attempt.attemptId, useId: 'win-bomb' },
+      token, body: { powerupId: 'blast', attemptId: attempt.attemptId, useId: 'win-bomb' },
     });
     const receiptId = used.json.result.receiptId;
-    const prefix = [{ receiptId, type: 'bomb', target: [4, 4] }];
+    const prefix = [{ receiptId, type: 'blast', target: [4, 4] }];
     const played = playGreedy(attempt.generatedLevel, prefix);
-    assert.equal(played.complete, true, 'the test bot should win with the bomb applied');
+    assert.equal(played.complete, true, 'the test bot should win with the blast applied');
 
     const win = await call('POST', '/api/account-economy/level/complete', {
       token, body: {
@@ -115,10 +115,10 @@ describe('power-ups and endless mode', () => {
 
   it('rejects a win that leaves a power-up receipt unused', async () => {
     const { token, id } = await newPlayer();
-    editEconomy(id, (e) => { e.inventory.powerups.bomb = 1; });
+    editEconomy(id, (e) => { e.inventory.powerups.blast = 1; });
     const attempt = await spend(token, { level: 1, mode: 'classic', rulesVersion: 5 });
     await call('POST', '/api/account-economy/powerup/use', {
-      token, body: { powerupId: 'bomb', attemptId: attempt.attemptId, useId: 'unused-bomb' },
+      token, body: { powerupId: 'blast', attemptId: attempt.attemptId, useId: 'unused-bomb' },
     });
     const played = playGreedy(attempt.generatedLevel);
     const res = await call('POST', '/api/account-economy/level/complete', {

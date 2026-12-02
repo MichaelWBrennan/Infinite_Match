@@ -315,7 +315,7 @@ export function objectiveActions(definition, board, specials, progress, score = 
     const frostingResult = goals.some((goal) => goal.type === 'clear-frosting') && frosting
       ? applyFrostingClear({ events: [{ cleared: keys }] }, frosting) : null;
     const deliveryResult = goals.some((goal) => goal.type === 'clear-delivery') && delivery
-      ? applyDeliveryClear({ cleared: keys }, delivery, board) : null;
+      ? applyDeliveryClear({ events: [{ cleared: keys }], board: { length: delivery.length } }, delivery, board) : null;
     const hazardResult = goals.some((goal) => goal.type === 'clear-weather-hazards') && hazards
       ? applyWeatherHazardClear({ events: [{ cleared: keys }] }, hazards) : null;
     action.priority = goals.reduce((sum, goal) => sum + Math.min(goal.remaining,
@@ -441,16 +441,19 @@ export function certifyObjectiveLevel(definition) {
     ? (isLocked ? certifyLockedGemBoard(definition) : isJelly ? certifyJellyBoard(definition) : isChocolate ? certifyChocolateBoard(definition) : isLiquorice ? certifyLiquoriceBoard(definition) : isMarmalade ? certifyMarmaladeBoard(definition) : isFrosting ? certifyFrostingBoard(definition) : isDelivery ? certifyDeliveryBoard(definition) : isHazards ? certifyWeatherHazardBoard(definition) : certifyBlockerBoard(definition))
     : definition.generatorVersion >= 5 ? certifyShieldBoard(definition)
       : certifySpecialBoard(definition.board, definition.refillState, definition.gemTypes, definition.gemWeights, budget, definition.specials, true);
+  // A certified board is fully cleared by definition, so report the placed counts the
+  // goals are measured against. Reporting the witness's own running total compared
+  // targets against a different quantity and could mark a clearable board incomplete.
   const objectiveProgress = { collected: proof.collected,
-    ...(definition.generatorVersion >= 5 ? { shieldsCleared: proof.brokenShields } : {}),
-    ...(definition.generatorVersion >= 6 && !isLocked && !isJelly && !isChocolate && !isLiquorice && !isMarmalade && !isFrosting && !isDelivery && !isHazards ? { blockersCleared: proof.brokenBlockers } : {}),
-    ...(definition.generatorVersion >= 6 && isLocked ? { lockedCleared: proof.brokenLocks } : {}),
-    ...(definition.generatorVersion >= 6 && isJelly ? { jellyCleared: proof.jellyCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isChocolate ? { chocolateCleared: proof.chocolateCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isLiquorice ? { liquoriceCleared: proof.liquoriceCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isMarmalade ? { marmaladeCleared: proof.marmaladeCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isFrosting ? { frostingCleared: proof.frostingCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isDelivery ? { deliveryCleared: proof.deliveryCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isHazards ? { hazardsCleared: proof.hazardCleared } : {}) };
+    ...(definition.generatorVersion >= 5 ? { shieldsCleared: shieldCount(definition.shields) } : {}),
+    ...(definition.generatorVersion >= 6 && !isLocked && !isJelly && !isChocolate && !isLiquorice && !isMarmalade && !isFrosting && !isDelivery && !isHazards ? { blockersCleared: blockerCount(definition.blockers) } : {}),
+    ...(definition.generatorVersion >= 6 && isLocked ? { lockedCleared: lockedGemCount(definition.lockedGems) } : {}),
+    ...(definition.generatorVersion >= 6 && isJelly ? { jellyCleared: jellyCount(definition.jelly) } : {}),
+    ...(definition.generatorVersion >= 6 && isChocolate ? { chocolateCleared: chocolateCount(definition.chocolate) } : {}),
+    ...(definition.generatorVersion >= 6 && isLiquorice ? { liquoriceCleared: liquoriceCount(definition.liquorice) } : {}),
+    ...(definition.generatorVersion >= 6 && isMarmalade ? { marmaladeCleared: marmaladeCount(definition.marmalade) } : {}),
+    ...(definition.generatorVersion >= 6 && isFrosting ? { frostingCleared: frostingCount(definition.frosting) } : {}),
+    ...(definition.generatorVersion >= 6 && isDelivery ? { deliveryCleared: deliveryCount(definition.delivery) } : {}),
+    ...(definition.generatorVersion >= 6 && isHazards ? { hazardsCleared: weatherHazardCount(definition.hazards) } : {}) };
   return { ...proof, objectiveProgress, objectivesComplete: objectiveStatus(definition, proof.score, objectiveProgress).complete };
 }

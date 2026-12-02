@@ -4,10 +4,7 @@ export function blankDelivery(size: any): any[][];
 /** Apply delivery clearing to a move result. A delivery cell is cleared when
  *  the gem type at that cell (before clearing) matches the required type.
  *  `board` is the pre-move board state. Never mutates input. */
-export function applyDeliveryClear(result: any, initialDelivery: any, board: any): {
-    delivery: any;
-    deliveryCleared: number;
-} | null;
+export function applyDeliveryClear(result: any, initialDelivery: any, board: any): any;
 /** Place delivery cells only on cells the no-inventory witness actually clears
  *  with the required gem type, up to DELIVERY_CAP. Same existence-proof pattern
  *  as witnessedShields. */

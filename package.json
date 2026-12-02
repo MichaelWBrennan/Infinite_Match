@@ -109,5 +109,10 @@
     "art:check": "node scripts/build-art.mjs --check"
   },
   "type": "module",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "overrides": {
+    "uuid": "11.1.1",
+    "minimatch": "11.0.10",
+    "glob": "15.0.0"
+  }
 }

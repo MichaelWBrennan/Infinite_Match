@@ -72,7 +72,8 @@ describe('kingdom renovations and decor', () => {
     assert.equal(res.json.result.costCoins, 200);
     assert.equal(res.json.result.coins, 800);
     assert.equal(res.json.result.renovations, 1);
-    assert.equal(res.json.result.milestone, null);
+    // Every room level grants a milestone (src/services/meta/kingdom.js).
+    assert.deepEqual(res.json.result.milestone, { category: 'powerups', itemId: 'blast', amount: 1 });
     // Level 2 needs 5 lifetime stars, so it is blocked until the player earns them.
     const blocked = await renovate(token, 'throne');
     assert.equal(blocked.status, 400);
@@ -97,9 +98,9 @@ describe('kingdom renovations and decor', () => {
     assert.equal(third.status, 200);
     assert.equal(third.json.result.level, 3);
     assert.equal(third.json.result.costCoins, 1800);
-    assert.deepEqual(third.json.result.milestone, { category: 'powerups', itemId: 'bomb', amount: 1 });
+    assert.deepEqual(third.json.result.milestone, { category: 'powerups', itemId: 'blast', amount: 2 });
     const data = await call('GET', '/api/account-economy/data', { token });
-    assert.equal(data.json.data.inventory.powerups.bomb, 1);
+    assert.equal(data.json.data.inventory.powerups.blast, 3);
   });
 
   it('rejects unknown rooms, full rooms, and unaffordable upgrades', async () => {

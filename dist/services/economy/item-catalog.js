@@ -13,7 +13,13 @@ export const ITEM_CATALOG = {
     mark: { category: 'powerups', currencyId: 'coins', price: 250 },
     nova: { category: 'powerups', currencyId: 'coins', price: 350 },
     spectrum: { category: 'powerups', currencyId: 'coins', price: 400 },
+    shift: { category: 'powerups', currencyId: 'coins', price: 200 },
+    hammer: { category: 'powerups', currencyId: 'coins', price: 150 },
 };
+/** Power-ups the board can replay from a receipt. The client's POWERUP_TYPES, the
+ * inventory grants, the paint shop and the replay verifier must all agree, so this
+ * is the single list the rest of the server derives from. */
+export const POWERUP_IDS = Object.freeze(Object.keys(ITEM_CATALOG));
 // Level-complete rules. The client reports the result, so the server bounds it.
 export const LEVEL_LIMITS = {
     maxLevel: Number.MAX_SAFE_INTEGER,
@@ -30,8 +36,8 @@ export const WHEEL_REWARDS = [
     { id: 'stars_1', weight: 20, type: 'currency', currencyId: 'stars', amount: 1 },
     { id: 'blast_1', weight: 10, type: 'inventory', category: 'powerups', itemId: 'blast', amount: 1 },
     { id: 'facet_1', weight: 5, type: 'inventory', category: 'powerups', itemId: 'facet', amount: 1 },
-    { id: 'shift_1', weight: 8, type: 'inventory', category: 'powerups', itemId: 'shift', amount: 1 },
-    { id: 'hammer_1', weight: 12, type: 'inventory', category: 'powerups', itemId: 'hammer', amount: 1 },
+    { id: 'bolt_1', weight: 8, type: 'inventory', category: 'powerups', itemId: 'bolt', amount: 1 },
+    { id: 'mark_1', weight: 12, type: 'inventory', category: 'powerups', itemId: 'mark', amount: 1 },
 ];
 /** Picks one wheel reward. `randomInt(max)` must return an integer in [0, max). */
 export function pickWheelReward(randomInt) {

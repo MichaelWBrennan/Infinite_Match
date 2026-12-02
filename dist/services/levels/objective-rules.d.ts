@@ -58,7 +58,7 @@ export function objectiveStatus(definition: any, score: any, progress: any): {
 };
 /** One star for satisfying collection goals; further stars still use the pinned score thresholds. */
 export function objectiveStars(definition: any, score: any, progress: any): number;
-export function objectiveCompletionError(definition: any, score: any, progress: any): "invalid_level_objectives" | "invalid_score" | "objective_progress_required" | "invalid_objective_progress" | "score_below_target" | "objectives_incomplete" | null;
+export function objectiveCompletionError(definition: any, score: any, progress: any): "invalid_score" | "invalid_level_objectives" | "objective_progress_required" | "invalid_objective_progress" | "score_below_target" | "objectives_incomplete" | null;
 export function objectiveDescription(definition: any): any;
 export function objectiveSummary(definition: any, score: any, progress: any, showRemaining?: boolean): any;
 /** Immediate goal-aware hints without consuming RNG or running every full cascade. Not an optimal-win promise. */

@@ -16,9 +16,9 @@ if [ -d "/workspace/unity/Builds/WebGL" ]; then
     echo "📦 Copying Unity WebGL build files..."
     cp -r /workspace/unity/Builds/WebGL/* "$BUILD_PATH/"
 else
-    echo "⚠️ No Unity WebGL build found, using minimal build..."
-    /workspace/create-minimal-webgl-build.sh
-    cp -r /workspace/Build/* "$BUILD_PATH/"
+    echo "❌ No Unity WebGL build found at /workspace/unity/Builds/WebGL."
+    echo "   Build it first, or run the browser client (npm run build && npm start)."
+    exit 1
 fi
 
 # Copy platform-specific files

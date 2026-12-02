@@ -31,16 +31,24 @@ export function applyDeliveryClear(result, initialDelivery, board) {
         return null;
     let grid = initialDelivery.map((row) => row.slice());
     let cleared = 0;
-    const clearedKeys = result.cleared || [];
-    for (const key of clearedKeys) {
-        const [row, col] = key.split(',').map(Number);
-        const required = grid[row][col];
-        if (required !== null && board[row][col] === required) {
-            grid[row][col] = null;
-            cleared += 1;
+    // Cleared cells live on each cascade event; `result.cleared` never existed, so
+    // this used to iterate an empty list and no delivery cell ever cleared.
+    const events = (result.events || []).map((event) => {
+        const hits = [];
+        for (const key of event.cleared || []) {
+            const [row, col] = key.split(',').map(Number);
+            const required = grid[row][col];
+            if (required !== null && board[row]?.[col] === required) {
+                grid[row][col] = null;
+                cleared += 1;
+                hits.push(key);
+            }
         }
-    }
-    return { delivery: grid, deliveryCleared: cleared };
+        return { ...event, deliveryHits: hits };
+    });
+    // Spread the move result: dropping `collected` made every later objective
+    // update throw inside ownCount.
+    return { ...result, events, delivery: grid, deliveryCleared: cleared };
 }
 /** Place delivery cells only on cells the no-inventory witness actually clears
  *  with the required gem type, up to DELIVERY_CAP. Same existence-proof pattern
@@ -87,7 +95,7 @@ export function certifyDeliveryBoard(definition) {
     const { board, refillState, gemTypes, gemWeights, specials, witness, delivery } = definition;
     if (!Array.isArray(witness) || witness.length === 0)
         throw new Error('delivery_certify_no_witness');
-    let state = { board, specials: specials || blankSpecials(board.length), refillState };
+    let state = { board, specials: specials || blankSpecials(board.length), refillState, delivery };
     let score = 0;
     const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
     let deliveryCleared = 0;
@@ -101,7 +109,7 @@ export function certifyDeliveryBoard(definition) {
         const cleared = applyDeliveryClear(next, state.delivery || blankDelivery(board.length), state.board);
         state.delivery = cleared.delivery;
         deliveryCleared += cleared.deliveryCleared || 0;
-        state = { board: next.board, specials: next.specials, refillState: next.refillState };
+        state = { board: next.board, specials: next.specials, refillState: next.refillState, delivery: cleared.delivery };
     }
     const remaining = deliveryCount(state.delivery || blankDelivery(board.length));
     if (remaining > 0)
