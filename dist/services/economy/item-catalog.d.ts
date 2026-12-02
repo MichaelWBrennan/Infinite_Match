@@ -78,7 +78,27 @@ export namespace ITEM_CATALOG {
         let price_7: number;
         export { price_7 as price };
     }
+    namespace shift {
+        let category_8: string;
+        export { category_8 as category };
+        let currencyId_8: string;
+        export { currencyId_8 as currencyId };
+        let price_8: number;
+        export { price_8 as price };
+    }
+    namespace hammer {
+        let category_9: string;
+        export { category_9 as category };
+        let currencyId_9: string;
+        export { currencyId_9 as currencyId };
+        let price_9: number;
+        export { price_9 as price };
+    }
 }
+/** Power-ups the board can replay from a receipt. The client's POWERUP_TYPES, the
+ * inventory grants, the paint shop and the replay verifier must all agree, so this
+ * is the single list the rest of the server derives from. */
+export const POWERUP_IDS: readonly string[];
 export namespace LEVEL_LIMITS {
     let maxLevel: number;
     let maxScore: number;

@@ -54,7 +54,8 @@ describe('blockers are classic-only', () => {
   });
 
   test('a classic v6 level at a blocker stage still carries blockers', () => {
-    const d = generatedLevel({ level: 10, mode: 'classic', location: loc, rulesVersion: 6 } as any, NOW);
+    // Blocker stage is level % 9 === 2, so level 11 is the first one.
+    const d = generatedLevel({ level: 11, mode: 'classic', location: loc, rulesVersion: 6 } as any, NOW);
     expect(blockerCount(d.blockers)).toBeGreaterThan(0);
   });
 });

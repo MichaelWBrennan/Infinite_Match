@@ -86,30 +86,6 @@ export function certifyObjectiveLevel(definition: any): {
         } | null | undefined;
     };
     objectivesComplete: any;
-    score: number;
-    collected: {
-        [k: string]: any;
-    };
-    deliveryCleared: number;
-    witness: any[];
-    events: never[];
-} | {
-    objectiveProgress: {
-        hazardsCleared?: any;
-        deliveryCleared?: any;
-        frostingCleared?: any;
-        marmaladeCleared?: any;
-        liquoriceCleared?: any;
-        chocolateCleared?: any;
-        jellyCleared?: any;
-        lockedCleared?: any;
-        blockersCleared?: any;
-        shieldsCleared?: any;
-        collected: {
-            [k: string]: any;
-        } | null | undefined;
-    };
-    objectivesComplete: any;
     collected?: {
         [k: string]: any;
     } | null;
@@ -233,6 +209,30 @@ export function certifyObjectiveLevel(definition: any): {
         [k: string]: any;
     };
     frostingCleared: number;
+    witness: any[];
+    events: never[];
+} | {
+    objectiveProgress: {
+        hazardsCleared?: any;
+        deliveryCleared?: any;
+        frostingCleared?: any;
+        marmaladeCleared?: any;
+        liquoriceCleared?: any;
+        chocolateCleared?: any;
+        jellyCleared?: any;
+        lockedCleared?: any;
+        blockersCleared?: any;
+        shieldsCleared?: any;
+        collected: {
+            [k: string]: any;
+        } | null | undefined;
+    };
+    objectivesComplete: any;
+    score: number;
+    collected: {
+        [k: string]: any;
+    };
+    deliveryCleared: number;
     witness: any[];
     events: never[];
 } | {

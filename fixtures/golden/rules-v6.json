@@ -2682,11 +2682,11 @@
         "moves": 21,
         "objectives": [
           {
-            "type": "clear-blockers",
+            "type": "clear-jelly",
             "target": 3
           }
         ],
-        "objectiveProfile": "clear-blockers",
+        "objectiveProfile": "clear-jelly",
         "shields": [
           [
             0,
@@ -2777,12 +2777,12 @@
             0,
             0,
             0,
-            1,
+            0,
             0
           ],
           [
-            1,
-            1,
+            0,
+            0,
             0,
             0,
             0,
@@ -2890,11 +2890,11 @@
             0,
             0,
             0,
-            0
+            2
           ],
           [
-            0,
-            0,
+            1,
+            2,
             0,
             0,
             0,
@@ -3291,8 +3291,8 @@
             "bat_purple": 0
           },
           "brokenShields": 0,
-          "brokenBlockers": 1,
-          "blockerSpread": "1,5",
+          "brokenBlockers": 0,
+          "blockerSpread": null,
           "objectiveProgress": {
             "collected": {
               "pumpkin_orange": 0,
@@ -3303,7 +3303,7 @@
               "bat_purple": 0
             },
             "shieldsCleared": 0,
-            "blockersCleared": 1
+            "jellyCleared": 0
           }
         },
         "quality": {
@@ -3322,9 +3322,9 @@
           },
           "verifiedObjectives": true,
           "verifiedShields": 0,
-          "verifiedBlockers": 3,
+          "verifiedBlockers": 0,
           "verifiedLockedGems": 0,
-          "verifiedJelly": 0,
+          "verifiedJelly": 3,
           "verifiedChocolate": 0,
           "verifiedLiquorice": 0,
           "verifiedMarmalade": 0,
@@ -3485,13 +3485,9 @@
           {
             "type": "score",
             "target": 2400
-          },
-          {
-            "type": "clear-jelly",
-            "target": 3
           }
         ],
-        "objectiveProfile": "clear-jelly",
+        "objectiveProfile": "score",
         "shields": [
           [
             0,
@@ -3761,9 +3757,9 @@
           ],
           [
             0,
-            2,
-            2,
-            2,
+            0,
+            0,
+            0,
             0,
             0,
             0,
@@ -4256,8 +4252,7 @@
               "ghost_white": 0,
               "witch_green": 0
             },
-            "shieldsCleared": 0,
-            "jellyCleared": 0
+            "shieldsCleared": 0
           }
         },
         "quality": {
@@ -4276,7 +4271,7 @@
           "verifiedShields": 0,
           "verifiedBlockers": 0,
           "verifiedLockedGems": 0,
-          "verifiedJelly": 3,
+          "verifiedJelly": 0,
           "verifiedChocolate": 0,
           "verifiedLiquorice": 0,
           "verifiedMarmalade": 0,
@@ -7747,9 +7742,9 @@
       }
     },
     {
-      "name": "classic-10-blocker-stage",
+      "name": "classic-11-blocker-stage",
       "input": {
-        "level": 10,
+        "level": 11,
         "mode": "classic",
         "location": {
           "timeZone": "America/New_York",
@@ -7760,11 +7755,11 @@
         "rulesVersion": 6
       },
       "expected": {
-        "id": "v6-classic-10-2026-10-31-c20736f8",
+        "id": "v6-classic-11-2026-10-31-ae10311",
         "generatorVersion": 6,
         "mode": "classic",
-        "level": 10,
-        "seed": 3255252728,
+        "level": 11,
+        "seed": 182518545,
         "environmentKey": "morning-unknown-unknown-calm",
         "context": {
           "timeZone": "America/New_York",
@@ -7796,91 +7791,76 @@
           "holidayCoverage": true,
           "refreshAt": "2026-11-01T04:00:00.000Z"
         },
-        "refillState": 3375558822,
-        "boardSize": 7,
+        "refillState": 4093838659,
+        "boardSize": 6,
         "board": [
           [
-            "moon_black",
-            "moon_black",
-            "ghost_white",
+            "pumpkin_orange",
+            "bat_purple",
+            "pumpkin_orange",
             "ghost_white",
             "pumpkin_orange",
+            "pumpkin_orange"
+          ],
+          [
             "yellow",
+            "ghost_white",
+            "candy_corn_yellow",
+            "bat_purple",
+            "pumpkin_orange",
+            "bat_purple"
+          ],
+          [
+            "witch_green",
+            "witch_green",
+            "pumpkin_orange",
+            "yellow",
+            "ghost_white",
+            "yellow"
+          ],
+          [
+            "yellow",
+            "bat_purple",
+            "pumpkin_orange",
+            "witch_green",
+            "pumpkin_orange",
             "witch_green"
           ],
           [
             "ghost_white",
-            "pumpkin_orange",
             "ghost_white",
-            "witch_green",
-            "witch_green",
             "yellow",
-            "ghost_white"
-          ],
-          [
             "yellow",
-            "bat_purple",
             "pumpkin_orange",
-            "moon_black",
-            "bat_purple",
-            "witch_green",
-            "witch_green"
-          ],
-          [
-            "ghost_white",
-            "moon_black",
-            "yellow",
-            "bat_purple",
-            "bat_purple",
-            "yellow",
             "bat_purple"
           ],
           [
             "ghost_white",
             "witch_green",
-            "pumpkin_orange",
-            "bat_purple",
-            "yellow",
-            "yellow",
-            "bat_purple"
-          ],
-          [
-            "witch_green",
-            "pumpkin_orange",
-            "pumpkin_orange",
             "ghost_white",
-            "yellow",
-            "witch_green",
-            "ghost_white"
-          ],
-          [
-            "pumpkin_orange",
-            "witch_green",
-            "bat_purple",
-            "bat_purple",
-            "moon_black",
-            "pumpkin_orange",
-            "moon_black"
+            "candy_corn_yellow",
+            "ghost_white",
+            "witch_green"
           ]
         ],
         "gemTypes": [
           "pumpkin_orange",
           "yellow",
-          "ghost_white",
-          "moon_black",
+          "candy_corn_yellow",
           "witch_green",
+          "ghost_white",
           "bat_purple"
         ],
         "gemWeights": {
           "pumpkin_orange": 1.35,
           "yellow": 1.25,
-          "ghost_white": 1,
-          "moon_black": 1,
+          "candy_corn_yellow": 1,
           "witch_green": 1,
+          "ghost_white": 1,
           "bat_purple": 1
         },
-        "targetScore": 1450,
-        "moves": 21,
+        "targetScore": 1000,
+        "moves": 30,
         "objectives": [
           {
             "type": "clear-blockers",
@@ -7895,20 +7875,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -7922,6 +7891,13 @@
             0,
             0,
             0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
             0,
             0
           ],
@@ -7931,20 +7907,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -7960,30 +7925,18 @@
             0,
             0,
             0,
-            0,
-            0
-          ],
-          [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
-            0,
-            0,
-            0,
-            0,
-            1,
             0
           ],
           [
             1,
             1,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
             0,
             0,
             0,
@@ -7996,7 +7949,6 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
@@ -8005,11 +7957,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
             0,
             0,
             0,
@@ -8025,20 +7975,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8052,6 +7991,13 @@
             0,
             0,
             0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
             0,
             0
           ],
@@ -8061,20 +8007,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8090,20 +8025,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8117,6 +8041,13 @@
             0,
             0,
             0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
             0,
             0
           ],
@@ -8126,20 +8057,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8155,20 +8075,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8182,6 +8091,13 @@
             0,
             0,
             0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
             0,
             0
           ],
@@ -8191,20 +8107,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8220,20 +8125,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8247,6 +8141,13 @@
             0,
             0,
             0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
             0,
             0
           ],
@@ -8256,20 +8157,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8285,20 +8175,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8312,6 +8191,13 @@
             0,
             0,
             0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
             0,
             0
           ],
@@ -8321,20 +8207,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8350,20 +8225,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8377,6 +8241,13 @@
             0,
             0,
             0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
             0,
             0
           ],
@@ -8386,20 +8257,9 @@
             0,
             0,
             0,
-            0,
             0
           ],
           [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
             0,
             0,
             0,
@@ -8408,118 +8268,103 @@
             0
           ]
         ],
-        "legalOpeningMoves": 13,
+        "legalOpeningMoves": 6,
         "firstLegalSwap": [
-          1,
           0,
           2,
-          0
+          0,
+          3
         ],
         "firstMove": {
           "score": 30,
-          "refillState": 280321669,
+          "refillState": 998601506,
           "board": [
             [
-              "yellow",
-              "moon_black",
+              "pumpkin_orange",
+              "bat_purple",
               "ghost_white",
-              "ghost_white",
-              "pumpkin_orange",
-              "yellow",
-              "witch_green"
-            ],
-            [
               "pumpkin_orange",
               "pumpkin_orange",
-              "ghost_white",
-              "witch_green",
-              "witch_green",
-              "yellow",
-              "ghost_white"
-            ],
-            [
-              "bat_purple",
-              "bat_purple",
-              "pumpkin_orange",
-              "moon_black",
-              "bat_purple",
-              "witch_green",
-              "witch_green"
-            ],
-            [
-              "moon_black",
-              "moon_black",
-              "yellow",
-              "bat_purple",
-              "bat_purple",
-              "yellow",
               "bat_purple"
             ],
             [
               "yellow",
-              "witch_green",
-              "pumpkin_orange",
+              "ghost_white",
+              "candy_corn_yellow",
               "bat_purple",
-              "yellow",
-              "yellow",
+              "pumpkin_orange",
               "bat_purple"
             ],
             [
               "witch_green",
-              "pumpkin_orange",
-              "pumpkin_orange",
-              "ghost_white",
-              "yellow",
               "witch_green",
-              "ghost_white"
+              "pumpkin_orange",
+              "yellow",
+              "ghost_white",
+              "yellow"
             ],
             [
+              "yellow",
+              "bat_purple",
               "pumpkin_orange",
               "witch_green",
-              "bat_purple",
-              "bat_purple",
-              "moon_black",
               "pumpkin_orange",
-              "moon_black"
+              "witch_green"
+            ],
+            [
+              "ghost_white",
+              "ghost_white",
+              "yellow",
+              "yellow",
+              "pumpkin_orange",
+              "bat_purple"
+            ],
+            [
+              "ghost_white",
+              "witch_green",
+              "ghost_white",
+              "candy_corn_yellow",
+              "ghost_white",
+              "witch_green"
             ]
           ],
           "collected": {
-            "pumpkin_orange": 0,
+            "pumpkin_orange": 3,
             "yellow": 0,
-            "ghost_white": 3,
-            "moon_black": 0,
+            "candy_corn_yellow": 0,
             "witch_green": 0,
+            "ghost_white": 0,
             "bat_purple": 0
           },
           "brokenShields": 0,
-          "brokenBlockers": 1,
-          "blockerSpread": "1,5",
+          "brokenBlockers": 0,
+          "blockerSpread": "0,0",
           "objectiveProgress": {
             "collected": {
-              "pumpkin_orange": 0,
+              "pumpkin_orange": 3,
               "yellow": 0,
-              "ghost_white": 3,
-              "moon_black": 0,
+              "candy_corn_yellow": 0,
               "witch_green": 0,
+              "ghost_white": 0,
               "bat_purple": 0
             },
             "shieldsCleared": 0,
-            "blockersCleared": 1
+            "blockersCleared": 0
           }
         },
         "quality": {
           "initialMatches": 0,
-          "legalOpeningMoves": 84,
+          "legalOpeningMoves": 60,
           "verifiedWithoutBoosters": true,
-          "verifiedMoves": 21,
-          "verifiedScore": 1710,
+          "verifiedMoves": 30,
+          "verifiedScore": 1650,
           "verifiedCollected": {
-            "pumpkin_orange": 33,
-            "yellow": 23,
-            "ghost_white": 15,
-            "moon_black": 20,
-            "witch_green": 18,
-            "bat_purple": 19
+            "pumpkin_orange": 29,
+            "yellow": 18,
+            "candy_corn_yellow": 19,
+            "witch_green": 19,
+            "ghost_white": 25,
+            "bat_purple": 22
           },
           "verifiedObjectives": true,
           "verifiedShields": 0,
@@ -8535,9 +8380,9 @@
       }
     },
     {
-      "name": "classic-50-boss-blocker-stage",
+      "name": "classic-29-blocker-stage",
       "input": {
-        "level": 50,
+        "level": 29,
         "mode": "classic",
         "location": {
           "timeZone": "America/New_York",
@@ -8548,11 +8393,11 @@
         "rulesVersion": 6
       },
       "expected": {
-        "id": "v6-classic-50-2026-10-31-2d5b7b44",
+        "id": "v6-classic-29-2026-10-31-315d82b4",
         "generatorVersion": 6,
         "mode": "classic",
-        "level": 50,
-        "seed": 760970052,
+        "level": 29,
+        "seed": 828211892,
         "environmentKey": "morning-unknown-unknown-calm",
         "context": {
           "timeZone": "America/New_York",
@@ -8584,77 +8429,111 @@
           "holidayCoverage": true,
           "refreshAt": "2026-11-01T04:00:00.000Z"
         },
-        "refillState": 2840724353,
-        "boardSize": 6,
+        "refillState": 188799922,
+        "boardSize": 8,
         "board": [
           [
+            "pumpkin_orange",
+            "moon_black",
+            "yellow",
+            "pumpkin_orange",
+            "yellow",
+            "pumpkin_orange",
+            "pumpkin_orange",
+            "bat_purple"
+          ],
+          [
+            "witch_green",
+            "pumpkin_orange",
+            "moon_black",
+            "pumpkin_orange",
+            "pumpkin_orange",
+            "witch_green",
+            "pumpkin_orange",
+            "pumpkin_orange"
+          ],
+          [
+            "moon_black",
+            "moon_black",
             "yellow",
             "bat_purple",
-            "witch_green",
-            "candy_corn_yellow",
+            "yellow",
             "pumpkin_orange",
+            "witch_green",
+            "bat_purple"
+          ],
+          [
+            "pumpkin_orange",
+            "moon_black",
+            "witch_green",
+            "yellow",
+            "witch_green",
+            "moon_black",
+            "moon_black",
+            "bat_purple"
+          ],
+          [
+            "moon_black",
+            "bat_purple",
+            "bat_purple",
+            "witch_green",
+            "yellow",
+            "witch_green",
+            "pumpkin_orange",
+            "moon_black"
+          ],
+          [
+            "yellow",
+            "yellow",
+            "witch_green",
+            "pumpkin_orange",
+            "moon_black",
+            "moon_black",
+            "yellow",
+            "moon_black"
+          ],
+          [
+            "pumpkin_orange",
+            "yellow",
+            "yellow",
+            "moon_black",
+            "yellow",
+            "pumpkin_orange",
+            "moon_black",
             "witch_green"
           ],
           [
-            "candy_corn_yellow",
-            "bat_purple",
-            "yellow",
-            "bat_purple",
-            "bat_purple",
-            "witch_green"
-          ],
-          [
-            "pumpkin_orange",
-            "witch_green",
-            "yellow",
-            "candy_corn_yellow",
-            "candy_corn_yellow",
-            "ghost_white"
-          ],
-          [
-            "candy_corn_yellow",
-            "candy_corn_yellow",
-            "pumpkin_orange",
-            "bat_purple",
-            "pumpkin_orange",
-            "ghost_white"
-          ],
-          [
-            "ghost_white",
-            "yellow",
-            "pumpkin_orange",
-            "pumpkin_orange",
-            "bat_purple",
-            "candy_corn_yellow"
-          ],
-          [
-            "candy_corn_yellow",
-            "yellow",
             "witch_green",
             "pumpkin_orange",
+            "witch_green",
+            "moon_black",
             "pumpkin_orange",
+            "moon_black",
+            "moon_black",
             "yellow"
           ]
         ],
         "gemTypes": [
           "pumpkin_orange",
           "yellow",
-          "ghost_white",
           "witch_green",
-          "candy_corn_yellow",
-          "bat_purple"
+          "bat_purple",
+          "moon_black"
         ],
         "gemWeights": {
           "pumpkin_orange": 1.35,
           "yellow": 1.25,
-          "ghost_white": 1,
           "witch_green": 1,
-          "candy_corn_yellow": 1,
-          "bat_purple": 1
+          "bat_purple": 1,
+          "moon_black": 1
         },
-        "targetScore": 1250,
-        "moves": 21,
+        "targetScore": 2050,
+        "moves": 27,
         "objectives": [
+          {
+            "type": "score",
+            "target": 2050
+          },
           {
             "type": "clear-blockers",
             "target": 3
@@ -8668,12 +8547,6 @@
             0,
             0,
             0,
-            0
-          ],
-          [
-            0,
-            0,
-            0,
             0,
             0,
             0
@@ -8681,12 +8554,6 @@
           [
             0,
             0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
             0,
             0,
             0,
@@ -8700,9 +8567,53 @@
             0,
             0,
             0,
+            0,
+            0,
             0
           ],
           [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
             0,
             0,
             0,
@@ -8715,23 +8626,19 @@
           [
             0,
             0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
-            0,
-            0,
-            0,
             1,
-            1
-          ],
-          [
+            1,
             1,
             0,
             0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
             0,
             0,
             0
@@ -8742,6 +8649,18 @@
             0,
             0,
             0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
             0
           ],
           [
@@ -8750,9 +8669,33 @@
             0,
             0,
             0,
+            0,
+            0,
             0
           ],
           [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
             0,
             0,
             0,
@@ -8768,12 +8711,6 @@
             0,
             0,
             0,
-            0
-          ],
-          [
-            0,
-            0,
-            0,
             0,
             0,
             0
@@ -8781,12 +8718,6 @@
           [
             0,
             0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
             0,
             0,
             0,
@@ -8800,9 +8731,53 @@
             0,
             0,
             0,
+            0,
+            0,
             0
           ],
           [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
             0,
             0,
             0,
@@ -8818,12 +8793,6 @@
             0,
             0,
             0,
-            0
-          ],
-          [
-            0,
-            0,
-            0,
             0,
             0,
             0
@@ -8831,12 +8800,6 @@
           [
             0,
             0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
             0,
             0,
             0,
@@ -8850,9 +8813,53 @@
             0,
             0,
             0,
+            0,
+            0,
             0
           ],
           [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
             0,
             0,
             0,
@@ -8868,12 +8875,6 @@
             0,
             0,
             0,
-            0
-          ],
-          [
-            0,
-            0,
-            0,
             0,
             0,
             0
@@ -8881,12 +8882,6 @@
           [
             0,
             0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
             0,
             0,
             0,
@@ -8900,9 +8895,53 @@
             0,
             0,
             0,
+            0,
+            0,
             0
           ],
           [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
             0,
             0,
             0,
@@ -8918,12 +8957,6 @@
             0,
             0,
             0,
-            0
-          ],
-          [
-            0,
-            0,
-            0,
             0,
             0,
             0
@@ -8931,12 +8964,6 @@
           [
             0,
             0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
             0,
             0,
             0,
@@ -8950,9 +8977,53 @@
             0,
             0,
             0,
+            0,
+            0,
             0
           ],
           [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
             0,
             0,
             0,
@@ -8968,12 +9039,6 @@
             0,
             0,
             0,
-            0
-          ],
-          [
-            0,
-            0,
-            0,
             0,
             0,
             0
@@ -8981,12 +9046,6 @@
           [
             0,
             0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
             0,
             0,
             0,
@@ -9000,9 +9059,53 @@
             0,
             0,
             0,
+            0,
+            0,
             0
           ],
           [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
             0,
             0,
             0,
@@ -9018,12 +9121,6 @@
             0,
             0,
             0,
-            0
-          ],
-          [
-            0,
-            0,
-            0,
             0,
             0,
             0
@@ -9031,12 +9128,6 @@
           [
             0,
             0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
             0,
             0,
             0,
@@ -9050,9 +9141,53 @@
             0,
             0,
             0,
+            0,
+            0,
             0
           ],
           [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
             0,
             0,
             0,
@@ -9061,103 +9196,132 @@
             0
           ]
         ],
-        "legalOpeningMoves": 9,
+        "legalOpeningMoves": 31,
         "firstLegalSwap": [
+          0,
           1,
           1,
-          1,
-          2
+          1
         ],
         "firstMove": {
           "score": 30,
-          "refillState": 4040454496,
+          "refillState": 1388530065,
           "board": [
             [
+              "pumpkin_orange",
+              "yellow",
+              "yellow",
+              "pumpkin_orange",
+              "yellow",
+              "pumpkin_orange",
+              "pumpkin_orange",
+              "bat_purple"
+            ],
+            [
+              "witch_green",
+              "bat_purple",
+              "moon_black",
+              "pumpkin_orange",
+              "pumpkin_orange",
+              "witch_green",
+              "pumpkin_orange",
+              "pumpkin_orange"
+            ],
+            [
+              "moon_black",
+              "pumpkin_orange",
               "yellow",
               "bat_purple",
+              "yellow",
+              "pumpkin_orange",
               "witch_green",
+              "bat_purple"
+            ],
+            [
+              "pumpkin_orange",
+              "pumpkin_orange",
               "witch_green",
-              "ghost_white",
+              "yellow",
+              "witch_green",
+              "moon_black",
+              "moon_black",
+              "bat_purple"
+            ],
+            [
+              "moon_black",
+              "bat_purple",
+              "bat_purple",
+              "witch_green",
+              "yellow",
+              "witch_green",
+              "pumpkin_orange",
+              "moon_black"
+            ],
+            [
+              "yellow",
+              "yellow",
+              "witch_green",
+              "pumpkin_orange",
+              "moon_black",
+              "moon_black",
+              "yellow",
+              "moon_black"
+            ],
+            [
+              "pumpkin_orange",
+              "yellow",
+              "yellow",
+              "moon_black",
+              "yellow",
+              "pumpkin_orange",
+              "moon_black",
               "witch_green"
             ],
             [
-              "candy_corn_yellow",
-              "yellow",
-              "witch_green",
-              "candy_corn_yellow",
-              "pumpkin_orange",
-              "witch_green"
-            ],
-            [
-              "pumpkin_orange",
-              "witch_green",
-              "yellow",
-              "candy_corn_yellow",
-              "candy_corn_yellow",
-              "ghost_white"
-            ],
-            [
-              "candy_corn_yellow",
-              "candy_corn_yellow",
-              "pumpkin_orange",
-              "bat_purple",
-              "pumpkin_orange",
-              "ghost_white"
-            ],
-            [
-              "ghost_white",
-              "yellow",
-              "pumpkin_orange",
-              "pumpkin_orange",
-              "bat_purple",
-              "candy_corn_yellow"
-            ],
-            [
-              "candy_corn_yellow",
-              "yellow",
               "witch_green",
               "pumpkin_orange",
+              "witch_green",
+              "moon_black",
               "pumpkin_orange",
+              "moon_black",
+              "moon_black",
               "yellow"
             ]
           ],
           "collected": {
             "pumpkin_orange": 0,
             "yellow": 0,
-            "ghost_white": 0,
             "witch_green": 0,
-            "candy_corn_yellow": 0,
-            "bat_purple": 3
+            "bat_purple": 0,
+            "moon_black": 3
           },
           "brokenShields": 0,
-          "brokenBlockers": 1,
-          "blockerSpread": "0,5",
+          "brokenBlockers": 0,
+          "blockerSpread": "0,1",
           "objectiveProgress": {
             "collected": {
               "pumpkin_orange": 0,
               "yellow": 0,
-              "ghost_white": 0,
               "witch_green": 0,
-              "candy_corn_yellow": 0,
-              "bat_purple": 3
+              "bat_purple": 0,
+              "moon_black": 3
             },
             "shieldsCleared": 0,
-            "blockersCleared": 1
+            "blockersCleared": 0
           }
         },
         "quality": {
           "initialMatches": 0,
-          "legalOpeningMoves": 60,
+          "legalOpeningMoves": 112,
           "verifiedWithoutBoosters": true,
-          "verifiedMoves": 21,
-          "verifiedScore": 1470,
+          "verifiedMoves": 27,
+          "verifiedScore": 2830,
           "verifiedCollected": {
-            "pumpkin_orange": 28,
-            "yellow": 20,
-            "ghost_white": 7,
-            "witch_green": 18,
-            "candy_corn_yellow": 15,
-            "bat_purple": 17
+            "pumpkin_orange": 56,
+            "yellow": 49,
+            "witch_green": 34,
+            "bat_purple": 34,
+            "moon_black": 44
           },
           "verifiedObjectives": true,
           "verifiedShields": 0,

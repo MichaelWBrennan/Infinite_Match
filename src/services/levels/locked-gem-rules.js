@@ -81,7 +81,7 @@ export function witnessedLockedGems(board, refillState, palette, weights, specia
 }
 
 /** Apply removal (by cleared cells) to a shield-aware result. Locks never spread. */
-function withLockedGemHits(result, initial) {
+function withLockedGemHits(result, initial, initialShields) {
   if (!result) return null;
   let locked = initial.map((row) => row.slice());
   let brokenLocks = 0;
@@ -96,7 +96,10 @@ function withLockedGemHits(result, initial) {
     }
     return { ...event, lockHits };
   });
-  return { ...result, events, locked, brokenLocks };
+  // Keep the shield grid: simulateLockedGemMove reads `state.shields !== undefined` to
+  // decide whether a move is replayable, so dropping it ended every locked level after
+  // its first move.
+  return { ...result, events, locked, brokenLocks, shields: result.shields ?? initialShields };
 }
 
 /** One accepted player move: shield transition, then lock clears. No spread. */
@@ -107,7 +110,7 @@ export function simulateLockedGemMove(definition, state, cells, visualTrace = fa
       definition.gemWeights, cells, state.specials, true, visualTrace)
     : null;
   if (!shielded || !validLockedGems(locked, shielded.board.length)) return null;
-  return withLockedGemHits(shielded, locked);
+  return withLockedGemHits(shielded, locked, state.shields);
 }
 
 /** Booster clears remove locks they hit but never spread. */
@@ -118,7 +121,7 @@ export function simulateLockedGemClear(definition, state, keys, points, visualTr
       definition.gemWeights, keys, state.specials, false, visualTrace)
     : null;
   if (!shielded || !validLockedGems(locked, shielded.board.length)) return null;
-  return withLockedGemHits(shielded, locked);
+  return withLockedGemHits(shielded, locked, state.shields);
 }
 
 /** Replay the same no-booster path used to place locks, through the exact v7 transition. */

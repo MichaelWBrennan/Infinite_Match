@@ -135,9 +135,11 @@ export function generateLevel(levelNumber, context, mode = 'classic', version = 
   // V6 obstacles occupy distinct stages (never with shields), each adding one objective.
   // Their overlays never change gems, so the witness and score are the v5 witness and score.
   // Classic only (plan M5): daily, timed and endless never receive v6 obstacles.
-  // Stages cycle every 8 levels: %8===0 locked gems, %8===1 jelly, %8===2 blockers,
-  // %8===3 chocolate, %8===4 liquorice, %8===5 marmalade, %8===6 frosting, %8===7 no obstacle.
-  const lockedGemStage = version >= 6 && !shieldStage && mode === 'classic' && level >= 3 && level % 8 === 0;
+  // Stages cycle every 9 levels so that weather hazards get a stage of their own:
+  // %9===0 locked gems, %9===1 jelly, %9===2 blockers, %9===3 chocolate,
+  // %9===4 liquorice, %9===5 marmalade, %9===6 frosting, %9===7 delivery,
+  // %9===8 weather hazards (only when the active weather has a hazard).
+  const lockedGemStage = version >= 6 && !shieldStage && mode === 'classic' && level >= 3 && level % 9 === 0;
   const lockedGems = version >= 6 ? lockedGemStage
     ? witnessedLockedGems(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankLockedGems(size) : null;
@@ -149,7 +151,7 @@ export function generateLevel(levelNumber, context, mode = 'classic', version = 
   // V6 jelly occupies its own stage (never with shields, blockers, or locked gems). Jelly
   // sits on top of gems and is consumed one layer at a time by clears over its cell.
   // Classic only: daily, timed and endless never receive jelly.
-  const jellyStage = version >= 6 && !shieldStage && !lockedGemStage && mode === 'classic' && level >= 3 && level % 8 === 1;
+  const jellyStage = version >= 6 && !shieldStage && !lockedGemStage && mode === 'classic' && level >= 3 && level % 9 === 1;
   const jelly = version >= 6 ? jellyStage
     ? witnessedJelly(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankJelly(size) : null;
@@ -161,7 +163,7 @@ export function generateLevel(levelNumber, context, mode = 'classic', version = 
   // V6 blockers occupy a stage of their own (never with shields). Their overlay never
   // changes gems, so the witness and score are the v5 witness and score.
   // Classic only (plan M5): daily, timed and endless never receive blockers.
-  const blockerStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && mode === 'classic' && level >= 3 && level % 8 === 2;
+  const blockerStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && mode === 'classic' && level >= 3 && level % 9 === 2;
   const blockers = version >= 6 ? blockerStage
     ? witnessedBlockers(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankBlockers(size) : null;
@@ -173,7 +175,7 @@ export function generateLevel(levelNumber, context, mode = 'classic', version = 
   // V6 chocolate occupies its own stage (never with shields, blockers, locked gems, or jelly).
   // Chocolate spreads one cell per accepted move to a lowest eligible neighbour, cap 8.
   // Classic only: daily, timed and endless never receive chocolate.
-  const chocolateStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && mode === 'classic' && level >= 3 && level % 8 === 3;
+  const chocolateStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && mode === 'classic' && level >= 3 && level % 9 === 3;
   const chocolate = version >= 6 ? chocolateStage
     ? witnessedChocolate(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankChocolate(size) : null;
@@ -185,7 +187,7 @@ export function generateLevel(levelNumber, context, mode = 'classic', version = 
   // V6 liquorice occupies its own stage (never with other v6 obstacles). Liquorice locks
   // block swaps involving their cell until an adjacent match clears them, cap 6.
   // Classic only: daily, timed and endless never receive liquorice.
-  const liquoriceStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && mode === 'classic' && level >= 3 && level % 8 === 4;
+  const liquoriceStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && mode === 'classic' && level >= 3 && level % 9 === 4;
   const liquorice = version >= 6 ? liquoriceStage
     ? witnessedLiquorice(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankLiquorice(size) : null;
@@ -197,7 +199,7 @@ export function generateLevel(levelNumber, context, mode = 'classic', version = 
   // V6 marmalade occupies its own stage (never with other v6 obstacles). Marmalade is a
   // single-layer sticky substance cleared by matches over its cell, cap 5.
   // Classic only: daily, timed and endless never receive marmalade.
-  const marmaladeStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && mode === 'classic' && level >= 3 && level % 8 === 5;
+  const marmaladeStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && mode === 'classic' && level >= 3 && level % 9 === 5;
   const marmalade = version >= 6 ? marmaladeStage
     ? witnessedMarmalade(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankMarmalade(size) : null;
@@ -209,7 +211,7 @@ export function generateLevel(levelNumber, context, mode = 'classic', version = 
   // V6 frosting occupies its own stage (never with other v6 obstacles). Frosting is a
   // layered obstacle (1-3 layers per cell) consumed one layer per clear, cap 6.
   // Classic only: daily, timed and endless never receive frosting.
-  const frostingStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && mode === 'classic' && level >= 3 && level % 8 === 6;
+  const frostingStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && mode === 'classic' && level >= 3 && level % 9 === 6;
   const frosting = version >= 6 ? frostingStage
     ? witnessedFrosting(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankFrosting(size) : null;
@@ -221,7 +223,7 @@ export function generateLevel(levelNumber, context, mode = 'classic', version = 
   // V6 delivery occupies its own stage (never with other v6 obstacles). Delivery
   // cells require a specific gem type matched over them, cap 5.
   // Classic only: daily, timed and endless never receive delivery.
-  const deliveryStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && !frostingStage && mode === 'classic' && level >= 3 && level % 8 === 7;
+  const deliveryStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && !frostingStage && mode === 'classic' && level >= 3 && level % 9 === 7;
   const delivery = version >= 6 ? deliveryStage
     ? witnessedDelivery(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed, palette)
     : blankDelivery(size) : null;
@@ -233,10 +235,10 @@ export function generateLevel(levelNumber, context, mode = 'classic', version = 
   // V6 weather hazards occupy cells the witness clears, one hazard type per
   // active weather condition. Storm lightning spreads; other hazards stay put.
   // Classic only: daily, timed and endless never receive weather hazards.
-  const weatherHazardStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && !frostingStage && !deliveryStage && mode === 'classic' && level >= 3 && environment.hazard;
-  const hazards = version >= 6 ? weatherHazardStage
+  const weatherHazardStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && !frostingStage && !deliveryStage && mode === 'classic' && level >= 3 && level % 9 === 8 && environment.hazard;
+  const hazards = version >= 6 ? (weatherHazardStage
     ? witnessedWeatherHazards(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed, environment.hazard)
-    : blankWeatherHazards(size) : null;
+    : blankWeatherHazards(size)) : null;
   const hazardsTotal = hazards ? weatherHazardCount(hazards) : 0;
   if (weatherHazardStage && hazardsTotal) {
     const scoreGoal = goals.objectives.find((goal) => goal.type === 'score');
@@ -253,7 +255,8 @@ export function generateLevel(levelNumber, context, mode = 'classic', version = 
       ...(version >= 6 && liquoriceTotal > 0 ? { liquoriceCleared: liquoriceTotal } : {}),
       ...(version >= 6 && marmaladeTotal > 0 ? { marmaladeCleared: marmaladeTotal } : {}),
       ...(version >= 6 && frostingTotal > 0 ? { frostingCleared: frostingTotal } : {}),
-      ...(version >= 6 && deliveryTotal > 0 ? { deliveryCleared: deliveryTotal } : {}) }).complete) throw new Error('objective_quality_failed');
+      ...(version >= 6 && deliveryTotal > 0 ? { deliveryCleared: deliveryTotal } : {}),
+      ...(version >= 6 && hazardsTotal > 0 ? { hazardsCleared: hazardsTotal } : {}) }).complete) throw new Error('objective_quality_failed');
   return {
     id: `v${version}-${mode}-${level}-${context.localDate}-${seed.toString(16)}`,
     generatorVersion: version,

@@ -257,7 +257,7 @@ describe('level results, retention, mini-games, timed boards', () => {
       const currency = await call('POST', '/api/account-economy/currency/update', { token, body: { currencyId: 'coins', amount: 999999, operation: 'add' } });
       assert.equal(currency.status, 403);
       assert.equal(currency.json.error, 'client_grant_disabled');
-      const item = await call('POST', '/api/account-economy/inventory/update', { token, body: { category: 'powerups', itemId: 'bomb', quantity: 5, operation: 'add' } });
+      const item = await call('POST', '/api/account-economy/inventory/update', { token, body: { category: 'powerups', itemId: 'blast', quantity: 5, operation: 'add' } });
       assert.equal(item.json.error, 'client_grant_disabled');
       const balance = (await call('GET', '/api/account-economy/data', { token })).json.data.currencies.coins.amount;
       assert.ok(balance < 999999);

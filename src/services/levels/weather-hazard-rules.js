@@ -158,7 +158,9 @@ export function certifyWeatherHazardBoard(definition) {
     if (!cleared) throw new Error('weather_hazard_certify_clear_failed');
     state.hazards = cleared.hazards;
     hazardCleared += cleared.cleared;
-    state = { board: next.board, specials: next.specials, refillState: next.refillState };
+    // Keep the cleared grid: dropping it here made the second move read an
+    // undefined grid and fail the certificate.
+    state = { board: next.board, specials: next.specials, refillState: next.refillState, hazards: cleared.hazards };
   }
   const remaining = weatherHazardCount(state.hazards);
   if (remaining > 0) throw new Error(`weather_hazard_certify_incomplete:${remaining}`);

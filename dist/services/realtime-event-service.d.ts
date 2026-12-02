@@ -5,7 +5,7 @@
 export class RealtimeEventService {
     constructor(io?: null);
     logger: Logger;
-    supabase: {
+    supabase: (() => never) | {
         from(table: any): {
             select(columns: any): {
                 select(columns?: string): /*elided*/ any;
@@ -188,7 +188,7 @@ export class RealtimeEventService {
                 }>;
             };
         };
-    } | (() => never);
+    };
     weatherService: WeatherService;
     calendarService: RealtimeCalendarService;
     io: any;

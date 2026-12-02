@@ -80,9 +80,11 @@ export function applyFrostingClear(result, initialFrosting) {
             visual.after.frosting = grid.map((row) => row.slice());
         return { ...event, frostingHits: cleared.cleared };
     });
+    // clearFrosting returns a count, not a list, so summing `.length` produced NaN
+    // and frosting progress could never advance.
     let totalFrostingHits = 0;
     for (const event of events)
-        totalFrostingHits += event.frostingHits.length;
+        totalFrostingHits += event.frostingHits;
     return { ...result, events, frosting: grid, frostingCleared: totalFrostingHits };
 }
 /** Certify a frosting level: run the no-inventory witness and confirm every frosting
@@ -92,7 +94,7 @@ export function certifyFrostingBoard(definition) {
     const { board, refillState, gemTypes, gemWeights, specials, witness, frosting } = definition;
     if (!Array.isArray(witness) || witness.length === 0)
         throw new Error('frosting_certify_no_witness');
-    let state = { board, specials: specials || blankSpecials(board.length), refillState };
+    let state = { board, specials: specials || blankSpecials(board.length), refillState, frosting };
     let score = 0;
     const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
     let frostingCleared = 0;
@@ -106,7 +108,7 @@ export function certifyFrostingBoard(definition) {
         const cleared = applyFrostingClear(next, state.frosting || blankFrosting(board.length));
         state.frosting = cleared.frosting;
         frostingCleared += cleared.frostingCleared || 0;
-        state = { board: next.board, specials: next.specials, refillState: next.refillState };
+        state = { board: next.board, specials: next.specials, refillState: next.refillState, frosting: cleared.frosting };
     }
     const remaining = frostingCount(state.frosting || blankFrosting(board.length));
     if (remaining > 0)

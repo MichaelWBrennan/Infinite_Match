@@ -125,47 +125,50 @@ proprietary touchpoints are documented in [OPENSOURCE_MIGRATION.md](OPENSOURCE_M
 - **Daily Challenges** - Fresh puzzles every day with exclusive rewards
 
 ### Power-ups & Special Items
-- **💥 Bomb** - Explodes to clear gems in a 3x3 area
-- **🌈 Rainbow Gem** - Matches with any color when used
-- **⚡ Lightning** - Clears entire rows or columns
-- **🎯 Target Gem** - Destroys specific colored gems
-- **💎 Diamond** - Clears all gems of one color
-- **🌟 Star** - Creates powerful chain reactions
+The catalog, the shop, the replay verifier and the board all use these ten ids. Names
+are shown as `id` (what the effect does), because the ids are what the API accepts.
+
+- **blast** - clears a 3x3 block
+- **bolt** - clears one full column
+- **ray** - clears one full row
+- **prism** - clears the whole board
+- **facet** - clears every gem of the tapped gem's colour
+- **mark** - clears the tapped gem and its four neighbours
+- **nova** - clears the tapped gem's row and column
+- **spectrum** - clears every gem of one colour
+- **shift** - swaps two adjacent gems
+- **hammer** - crushes a single gem
+
+Every use is charged against the signed-in player's server-side inventory and issues a
+receipt. A paid or booster-assisted win pays out but does not rank in competitions.
 
 ### Level Progression
-- **1000+ Levels** - Endless content with new challenges
-- **Star Rating System** - Earn 1-3 stars based on performance
-- **Level Objectives** - Clear specific targets, collect items, or survive time limits
-- **Boss Levels** - Special challenging levels with unique mechanics
-- **Bonus Rounds** - Extra opportunities to earn rewards
+- **Procedural levels** - no level cap; each board is generated from a seed and certified playable without boosters before it ships
+- **Star Rating System** - 1-3 stars from the pinned score thresholds, with at least one star for meeting the goals on collection-only boards
+- **Objective types** - score, collect, shields, blockers, locked gems, jelly, chocolate, liquorice, marmalade, frosting, delivery and weather hazards
+- **Boss levels** - every tenth stage uses a harder profile with more colours and fewer moves
 
 ### Visual & Audio Experience
-- **Royal Theme** - Beautiful castle and kingdom aesthetics
-- **Smooth Animations** - Fluid gem movements and satisfying effects
-- **Particle Effects** - Spectacular visual feedback for matches
-- **Dynamic Backgrounds** - Changing environments as you progress
-- **Optional Local Sound** - Original short synthesized effects with opt-in, volume and mute controls; background music is not implemented
+- **Royal theme** - castle and kingdom art from the canonical asset pipeline
+- **Reduced-motion and high-contrast variants** - honoured by the board, the HUD and the text board
+- **Opt-in local sound** - 16 short synthesized cues with volume, test and mute controls. There is no music and no downloaded audio.
 
 ### Social Features
-- **Leaderboards** - Compete with players worldwide
-- **Achievements** - Unlock badges for various accomplishments
-- **Daily Rewards** - Login bonuses and special gifts
-- **Friends System** - Connect with friends and compare progress
-- **Guilds** - Join teams and work together on challenges
+- **Friends** - invite codes and reciprocal friend records (`src/routes/social.js`)
+- **Guild events** - admin-created events that players join (`src/routes/retention/social-competition.js`)
+- **Leaderboards** - per-event score boards; global cross-player ranking is not built yet
 
 ### Monetization & Rewards
-- **In-Game Currency** - Earn coins through gameplay
-- **Special Offers** - Limited-time deals on power-ups and currency
-- **Daily Deals** - Discounted items available each day
-- **VIP System** - Premium benefits for dedicated players
-- **Lucky Wheel** - Spin for random rewards and prizes
+- **In-game currency** - coins, stars and energy, all server-validated
+- **Deals and offers** - time-boxed catalog prices, priced on the server
+- **VIP** - entitlement-driven bonuses; the client cannot set its own entitlements
+- **Lucky wheel** - one free spin a day, rolled and granted on the server
 
 ### Special Events
-- **Seasonal Events** - Holiday-themed levels and rewards
-- **Tournaments** - Competitive events with exclusive prizes
-- **Limited-Time Modes** - Special gameplay variations
-- **Community Challenges** - Global events where everyone contributes
-- **Celebration Events** - Anniversary and milestone celebrations
+- **Seasonal and holiday events** - 22 configured events in `config/liveops.json`
+- **Tournaments** - three configured tournaments, plus PvP tournament rooms over Socket.IO
+- **Community challenges** - three configured challenges with server-checked goals
+- **Live-ops calendar** - events, deals, tournaments and challenges switch themselves on and off by date
 
 ## 🎯 How to Play
 
@@ -184,28 +187,28 @@ proprietary touchpoints are documented in [OPENSOURCE_MIGRATION.md](OPENSOURCE_M
 - **Watch the Timer** - Manage your time effectively in timed levels
 
 ### Scoring System
-- **Basic Match** - 10 points per gem
-- **Combo Bonus** - Extra points for chaining matches
-- **Power-up Bonus** - Additional points for using special items
-- **Time Bonus** - Extra points for completing levels quickly
-- **Perfect Score** - Maximum points for optimal performance
+- **Basic match** - 10 points per gem, multiplied by the depth of the cascade it starts
+- **Cascade bonus** - the chain multiplier applies to every wave the move sets off
+- **Special clear bonus** - earned specials and inventory power-ups score their own fixed points
+- **Stars** - awarded from the pinned score thresholds, not from time spent
+
+There is no time bonus and no separate perfect-score tier.
 
 ## 🏆 Achievements & Progression
 
-### Achievement Categories
-- **Explorer** - Complete levels and discover new areas
-- **Collector** - Gather gems, coins, and special items
-- **Strategist** - Use power-ups effectively and plan moves
-- **Speedster** - Complete levels quickly and efficiently
-- **Perfectionist** - Earn 3 stars on multiple levels
-- **Social** - Connect with friends and participate in events
+### Achievements
+`GET /api/game/achievements` returns the player's achievements from the configured cloud
+service. The free server has no achievement table, so on that deployment the list is empty.
+There are no built-in achievement categories yet; the categories that used to be listed
+here described a design that was never built.
 
 ### Progression Rewards
-- **Level Unlocks** - Access new areas and challenges
-- **Power-up Upgrades** - Enhance your special abilities
-- **New Characters** - Unlock royal characters and companions
-- **Cosmetic Items** - Customize your game experience
-- **Exclusive Content** - Special levels and features for dedicated players
+- **Level unlocks** - the next procedural stage, with a boss profile every tenth level
+- **Kingdom renovation** - six rooms, each upgradable from level 0 to 5, with a power-up at milestones
+- **Kingdom decor** - placeable decoration catalog, priced on the server
+- **Star gates** - room upgrades above level 1 need lifetime stars
+
+Power-up upgrades, unlockable characters and companions are not implemented.
 
 ## 🌟 Special Features
 
@@ -221,11 +224,15 @@ proprietary touchpoints are documented in [OPENSOURCE_MIGRATION.md](OPENSOURCE_M
 - **Room Customization** - Personalize different areas of your kingdom
 - **Unlock New Areas** - Discover new parts of the kingdom as you progress
 
-### Mini-Games
-- **Treasure Hunts** - Search for hidden treasures in special levels
-- **Memory Games** - Test your memory with royal-themed puzzles
-- **Rhythm Challenges** - Tap to the beat of royal music
-- **Puzzle Variations** - Different types of matching challenges
+### Daily Mini-Games
+Three daily mini-games, each paying once per UTC day, capped on the server:
+
+- **Memory Match** - up to 100 points, 2 coins per point, capped at 200
+- **Treasure Dig** - up to 12 points, 15 coins per point, capped at 180
+- **Rhythm Tap** - up to 16 points, 8 coins per point, capped at 128
+
+The mini-game score is reported by the client and there is no replay, so the coin cap is
+what limits a made-up score.
 
 ## 🎨 Visual Themes
 

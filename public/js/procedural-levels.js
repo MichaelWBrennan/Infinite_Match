@@ -2618,7 +2618,7 @@ function witnessedLockedGems(board, refillState, palette, weights, specials, wit
 }
 
 /** Apply removal (by cleared cells) to a shield-aware result. Locks never spread. */
-function withLockedGemHits(result, initial) {
+function withLockedGemHits(result, initial, initialShields) {
   if (!result) return null;
   let locked = initial.map((row) => row.slice());
   let brokenLocks = 0;
@@ -2633,7 +2633,10 @@ function withLockedGemHits(result, initial) {
     }
     return { ...event, lockHits };
   });
-  return { ...result, events, locked, brokenLocks };
+  // Keep the shield grid: simulateLockedGemMove reads `state.shields !== undefined` to
+  // decide whether a move is replayable, so dropping it ended every locked level after
+  // its first move.
+  return { ...result, events, locked, brokenLocks, shields: result.shields ?? initialShields };
 }
 
 /** One accepted player move: shield transition, then lock clears. No spread. */
@@ -2644,7 +2647,7 @@ function simulateLockedGemMove(definition, state, cells, visualTrace = false) {
       definition.gemWeights, cells, state.specials, true, visualTrace)
     : null;
   if (!shielded || !validLockedGems(locked, shielded.board.length)) return null;
-  return withLockedGemHits(shielded, locked);
+  return withLockedGemHits(shielded, locked, state.shields);
 }
 
 /** Booster clears remove locks they hit but never spread. */
@@ -2655,7 +2658,7 @@ function simulateLockedGemClear(definition, state, keys, points, visualTrace = f
       definition.gemWeights, keys, state.specials, false, visualTrace)
     : null;
   if (!shielded || !validLockedGems(locked, shielded.board.length)) return null;
-  return withLockedGemHits(shielded, locked);
+  return withLockedGemHits(shielded, locked, state.shields);
 }
 
 /** Replay the same no-booster path used to place locks, through the exact v7 transition. */
@@ -2724,16 +2727,24 @@ function applyDeliveryClear(result, initialDelivery, board) {
   if (!result) return null;
   let grid = initialDelivery.map((row) => row.slice());
   let cleared = 0;
-  const clearedKeys = result.cleared || [];
-  for (const key of clearedKeys) {
-    const [row, col] = key.split(',').map(Number);
-    const required = grid[row][col];
-    if (required !== null && board[row][col] === required) {
-      grid[row][col] = null;
-      cleared += 1;
+  // Cleared cells live on each cascade event; `result.cleared` never existed, so
+  // this used to iterate an empty list and no delivery cell ever cleared.
+  const events = (result.events || []).map((event) => {
+    const hits = [];
+    for (const key of event.cleared || []) {
+      const [row, col] = key.split(',').map(Number);
+      const required = grid[row][col];
+      if (required !== null && board[row]?.[col] === required) {
+        grid[row][col] = null;
+        cleared += 1;
+        hits.push(key);
+      }
     }
-  }
-  return { delivery: grid, deliveryCleared: cleared };
+    return { ...event, deliveryHits: hits };
+  });
+  // Spread the move result: dropping `collected` made every later objective
+  // update throw inside ownCount.
+  return { ...result, events, delivery: grid, deliveryCleared: cleared };
 }
 
 /** Place delivery cells only on cells the no-inventory witness actually clears
@@ -2779,7 +2790,7 @@ function witnessedDelivery(board, refillState, palette, weights, specials, witne
 function certifyDeliveryBoard(definition) {
   const { board, refillState, gemTypes, gemWeights, specials, witness, delivery } = definition;
   if (!Array.isArray(witness) || witness.length === 0) throw new Error('delivery_certify_no_witness');
-  let state = { board, specials: specials || blankSpecials(board.length), refillState };
+  let state = { board, specials: specials || blankSpecials(board.length), refillState, delivery };
   let score = 0;
   const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
   let deliveryCleared = 0;
@@ -2791,7 +2802,7 @@ function certifyDeliveryBoard(definition) {
     const cleared = applyDeliveryClear(next, state.delivery || blankDelivery(board.length), state.board);
     state.delivery = cleared.delivery;
     deliveryCleared += cleared.deliveryCleared || 0;
-    state = { board: next.board, specials: next.specials, refillState: next.refillState };
+    state = { board: next.board, specials: next.specials, refillState: next.refillState, delivery: cleared.delivery };
   }
   const remaining = deliveryCount(state.delivery || blankDelivery(board.length));
   if (remaining > 0) throw new Error(`delivery_certify_incomplete:${remaining}`);
@@ -4148,17 +4159,20 @@ function certifyObjectiveLevel(definition) {
     ? (isLocked ? certifyLockedGemBoard(definition) : isJelly ? certifyJellyBoard(definition) : isChocolate ? certifyChocolateBoard(definition) : isLiquorice ? certifyLiquoriceBoard(definition) : isMarmalade ? certifyMarmaladeBoard(definition) : isFrosting ? certifyFrostingBoard(definition) : isDelivery ? certifyDeliveryBoard(definition) : isHazards ? certifyWeatherHazardBoard(definition) : certifyBlockerBoard(definition))
     : definition.generatorVersion >= 5 ? certifyShieldBoard(definition)
       : certifySpecialBoard(definition.board, definition.refillState, definition.gemTypes, definition.gemWeights, budget, definition.specials, true);
+  // A certified board is fully cleared by definition, so report the placed counts the
+  // goals are measured against. Reporting the witness's own running total compared
+  // targets against a different quantity and could mark a clearable board incomplete.
   const objectiveProgress = { collected: proof.collected,
-    ...(definition.generatorVersion >= 5 ? { shieldsCleared: proof.brokenShields } : {}),
-    ...(definition.generatorVersion >= 6 && !isLocked && !isJelly && !isChocolate && !isLiquorice && !isMarmalade && !isFrosting ? { blockersCleared: proof.brokenBlockers } : {}),
-    ...(definition.generatorVersion >= 6 && isLocked ? { lockedCleared: proof.brokenLocks } : {}),
-    ...(definition.generatorVersion >= 6 && isJelly ? { jellyCleared: proof.jellyCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isChocolate ? { chocolateCleared: proof.chocolateCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isLiquorice ? { liquoriceCleared: proof.liquoriceCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isMarmalade ? { marmaladeCleared: proof.marmaladeCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isFrosting ? { frostingCleared: proof.frostingCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isDelivery ? { deliveryCleared: proof.deliveryCleared } : {}),
-    ...(definition.generatorVersion >= 6 && isHazards ? { hazardsCleared: proof.hazardCleared } : {}) };
+    ...(definition.generatorVersion >= 5 ? { shieldsCleared: shieldCount(definition.shields) } : {}),
+    ...(definition.generatorVersion >= 6 && !isLocked && !isJelly && !isChocolate && !isLiquorice && !isMarmalade && !isFrosting && !isDelivery && !isHazards ? { blockersCleared: blockerCount(definition.blockers) } : {}),
+    ...(definition.generatorVersion >= 6 && isLocked ? { lockedCleared: lockedGemCount(definition.lockedGems) } : {}),
+    ...(definition.generatorVersion >= 6 && isJelly ? { jellyCleared: jellyCount(definition.jelly) } : {}),
+    ...(definition.generatorVersion >= 6 && isChocolate ? { chocolateCleared: chocolateCount(definition.chocolate) } : {}),
+    ...(definition.generatorVersion >= 6 && isLiquorice ? { liquoriceCleared: liquoriceCount(definition.liquorice) } : {}),
+    ...(definition.generatorVersion >= 6 && isMarmalade ? { marmaladeCleared: marmaladeCount(definition.marmalade) } : {}),
+    ...(definition.generatorVersion >= 6 && isFrosting ? { frostingCleared: frostingCount(definition.frosting) } : {}),
+    ...(definition.generatorVersion >= 6 && isDelivery ? { deliveryCleared: deliveryCount(definition.delivery) } : {}),
+    ...(definition.generatorVersion >= 6 && isHazards ? { hazardsCleared: weatherHazardCount(definition.hazards) } : {}) };
   return { ...proof, objectiveProgress, objectivesComplete: objectiveStatus(definition, proof.score, objectiveProgress).complete };
 }
 
@@ -4239,7 +4253,7 @@ function clearJelly(jelly, clearedKeys) {
 function certifyJellyBoard(definition) {
   const { board, refillState, gemTypes, gemWeights, specials, witness, jelly } = definition;
   if (!Array.isArray(witness) || witness.length === 0) throw new Error('jelly_certify_no_witness');
-  let state = { board, specials: specials || blankSpecials(board.length), refillState };
+  let state = { board, specials: specials || blankSpecials(board.length), refillState, jelly };
   let score = 0;
   const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
   let jellyCleared = 0;
@@ -4251,7 +4265,7 @@ function certifyJellyBoard(definition) {
     const cleared = applyJellyClear(next, state.jelly || blankJelly(board.length));
     state.jelly = cleared.jelly;
     jellyCleared += cleared.jellyCleared || 0;
-    state = { board: next.board, specials: next.specials, refillState: next.refillState };
+    state = { board: next.board, specials: next.specials, refillState: next.refillState, jelly: cleared.jelly };
   }
   const remaining = jellyCount(state.jelly || blankJelly(board.length));
   if (remaining > 0) throw new Error(`jelly_certify_incomplete:${remaining}`);
@@ -4428,7 +4442,7 @@ function applyChocolateClear(result, initialChocolate) {
 function certifyChocolateBoard(definition) {
   const { board, refillState, gemTypes, gemWeights, specials, witness, chocolate } = definition;
   if (!Array.isArray(witness) || witness.length === 0) throw new Error('chocolate_certify_no_witness');
-  let state = { board, specials: specials || blankSpecials(board.length), refillState };
+  let state = { board, specials: specials || blankSpecials(board.length), refillState, chocolate };
   let score = 0;
   const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
   let chocolateCleared = 0;
@@ -4440,7 +4454,7 @@ function certifyChocolateBoard(definition) {
     const cleared = applyChocolateClear(next, state.chocolate || blankChocolate(board.length));
     state.chocolate = cleared.chocolate;
     chocolateCleared += cleared.chocolateCleared || 0;
-    state = { board: next.board, specials: next.specials, refillState: next.refillState };
+    state = { board: next.board, specials: next.specials, refillState: next.refillState, chocolate: cleared.chocolate };
   }
   const remaining = chocolateCount(state.chocolate || blankChocolate(board.length));
   if (remaining > 0) throw new Error(`chocolate_certify_incomplete:${remaining}`);
@@ -4564,7 +4578,7 @@ function applyLiquoriceClear(result, initialLiquorice) {
 function certifyLiquoriceBoard(definition) {
   const { board, refillState, gemTypes, gemWeights, specials, witness, liquorice } = definition;
   if (!Array.isArray(witness) || witness.length === 0) throw new Error('liquorice_certify_no_witness');
-  let state = { board, specials: specials || blankSpecials(board.length), refillState };
+  let state = { board, specials: specials || blankSpecials(board.length), refillState, liquorice };
   let score = 0;
   const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
   let liquoriceCleared = 0;
@@ -4576,7 +4590,7 @@ function certifyLiquoriceBoard(definition) {
     const cleared = applyLiquoriceClear(next, state.liquorice || blankLiquorice(board.length));
     state.liquorice = cleared.liquorice;
     liquoriceCleared += cleared.liquoriceCleared || 0;
-    state = { board: next.board, specials: next.specials, refillState: next.refillState };
+    state = { board: next.board, specials: next.specials, refillState: next.refillState, liquorice: cleared.liquorice };
   }
   const remaining = liquoriceCount(state.liquorice || blankLiquorice(board.length));
   if (remaining > 0) throw new Error(`liquorice_certify_incomplete:${remaining}`);
@@ -4670,9 +4684,9 @@ function applyMarmaladeClear(result, initialMarmalade) {
  * cell is cleared by the witness path. Returns { score, collected, marmaladeCleared, events }.
  */
 function certifyMarmaladeBoard(definition) {
-  const { board, refillState, gemTypes, gemWeights, specials, witness } = definition;
+  const { board, refillState, gemTypes, gemWeights, specials, witness, marmalade } = definition;
   if (!Array.isArray(witness) || witness.length === 0) throw new Error('marmalade_certify_no_witness');
-  let state = { board, specials: specials || blankSpecials(board.length), refillState };
+  let state = { board, specials: specials || blankSpecials(board.length), refillState, marmalade };
   let score = 0;
   const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
   let marmaladeCleared = 0;
@@ -4684,7 +4698,7 @@ function certifyMarmaladeBoard(definition) {
     const cleared = applyMarmaladeClear(next, state.marmalade || blankMarmalade(board.length));
     state.marmalade = cleared.marmalade;
     marmaladeCleared += cleared.marmaladeCleared || 0;
-    state = { board: next.board, specials: next.specials, refillState: next.refillState };
+    state = { board: next.board, specials: next.specials, refillState: next.refillState, marmalade: cleared.marmalade };
   }
   const remaining = marmaladeCount(state.marmalade || blankMarmalade(board.length));
   if (remaining > 0) throw new Error(`marmalade_certify_incomplete:${remaining}`);
@@ -4773,8 +4787,10 @@ function applyFrostingClear(result, initialFrosting) {
     if (visual) visual.after.frosting = grid.map((row) => row.slice());
     return { ...event, frostingHits: cleared.cleared };
   });
+  // clearFrosting returns a count, not a list, so summing `.length` produced NaN
+  // and frosting progress could never advance.
   let totalFrostingHits = 0;
-  for (const event of events) totalFrostingHits += event.frostingHits.length;
+  for (const event of events) totalFrostingHits += event.frostingHits;
   return { ...result, events, frosting: grid, frostingCleared: totalFrostingHits };
 }
 
@@ -4784,7 +4800,7 @@ function applyFrostingClear(result, initialFrosting) {
 function certifyFrostingBoard(definition) {
   const { board, refillState, gemTypes, gemWeights, specials, witness, frosting } = definition;
   if (!Array.isArray(witness) || witness.length === 0) throw new Error('frosting_certify_no_witness');
-  let state = { board, specials: specials || blankSpecials(board.length), refillState };
+  let state = { board, specials: specials || blankSpecials(board.length), refillState, frosting };
   let score = 0;
   const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
   let frostingCleared = 0;
@@ -4796,7 +4812,7 @@ function certifyFrostingBoard(definition) {
     const cleared = applyFrostingClear(next, state.frosting || blankFrosting(board.length));
     state.frosting = cleared.frosting;
     frostingCleared += cleared.frostingCleared || 0;
-    state = { board: next.board, specials: next.specials, refillState: next.refillState };
+    state = { board: next.board, specials: next.specials, refillState: next.refillState, frosting: cleared.frosting };
   }
   const remaining = frostingCount(state.frosting || blankFrosting(board.length));
   if (remaining > 0) throw new Error(`frosting_certify_incomplete:${remaining}`);
@@ -4962,7 +4978,9 @@ function certifyWeatherHazardBoard(definition) {
     if (!cleared) throw new Error('weather_hazard_certify_clear_failed');
     state.hazards = cleared.hazards;
     hazardCleared += cleared.cleared;
-    state = { board: next.board, specials: next.specials, refillState: next.refillState };
+    // Keep the cleared grid: dropping it here made the second move read an
+    // undefined grid and fail the certificate.
+    state = { board: next.board, specials: next.specials, refillState: next.refillState, hazards: cleared.hazards };
   }
   const remaining = weatherHazardCount(state.hazards);
   if (remaining > 0) throw new Error(`weather_hazard_certify_incomplete:${remaining}`);
@@ -5089,9 +5107,11 @@ function generateLevel(levelNumber, context, mode = 'classic', version = GENERAT
   // V6 obstacles occupy distinct stages (never with shields), each adding one objective.
   // Their overlays never change gems, so the witness and score are the v5 witness and score.
   // Classic only (plan M5): daily, timed and endless never receive v6 obstacles.
-  // Stages cycle every 8 levels: %8===0 locked gems, %8===1 jelly, %8===2 blockers,
-  // %8===3 chocolate, %8===4 liquorice, %8===5 marmalade, %8===6 frosting, %8===7 no obstacle.
-  const lockedGemStage = version >= 6 && !shieldStage && mode === 'classic' && level >= 3 && level % 8 === 0;
+  // Stages cycle every 9 levels so that weather hazards get a stage of their own:
+  // %9===0 locked gems, %9===1 jelly, %9===2 blockers, %9===3 chocolate,
+  // %9===4 liquorice, %9===5 marmalade, %9===6 frosting, %9===7 delivery,
+  // %9===8 weather hazards (only when the active weather has a hazard).
+  const lockedGemStage = version >= 6 && !shieldStage && mode === 'classic' && level >= 3 && level % 9 === 0;
   const lockedGems = version >= 6 ? lockedGemStage
     ? witnessedLockedGems(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankLockedGems(size) : null;
@@ -5103,7 +5123,7 @@ function generateLevel(levelNumber, context, mode = 'classic', version = GENERAT
   // V6 jelly occupies its own stage (never with shields, blockers, or locked gems). Jelly
   // sits on top of gems and is consumed one layer at a time by clears over its cell.
   // Classic only: daily, timed and endless never receive jelly.
-  const jellyStage = version >= 6 && !shieldStage && !lockedGemStage && mode === 'classic' && level >= 3 && level % 8 === 1;
+  const jellyStage = version >= 6 && !shieldStage && !lockedGemStage && mode === 'classic' && level >= 3 && level % 9 === 1;
   const jelly = version >= 6 ? jellyStage
     ? witnessedJelly(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankJelly(size) : null;
@@ -5115,7 +5135,7 @@ function generateLevel(levelNumber, context, mode = 'classic', version = GENERAT
   // V6 blockers occupy a stage of their own (never with shields). Their overlay never
   // changes gems, so the witness and score are the v5 witness and score.
   // Classic only (plan M5): daily, timed and endless never receive blockers.
-  const blockerStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && mode === 'classic' && level >= 3 && level % 8 === 2;
+  const blockerStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && mode === 'classic' && level >= 3 && level % 9 === 2;
   const blockers = version >= 6 ? blockerStage
     ? witnessedBlockers(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankBlockers(size) : null;
@@ -5127,7 +5147,7 @@ function generateLevel(levelNumber, context, mode = 'classic', version = GENERAT
   // V6 chocolate occupies its own stage (never with shields, blockers, locked gems, or jelly).
   // Chocolate spreads one cell per accepted move to a lowest eligible neighbour, cap 8.
   // Classic only: daily, timed and endless never receive chocolate.
-  const chocolateStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && mode === 'classic' && level >= 3 && level % 8 === 3;
+  const chocolateStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && mode === 'classic' && level >= 3 && level % 9 === 3;
   const chocolate = version >= 6 ? chocolateStage
     ? witnessedChocolate(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankChocolate(size) : null;
@@ -5139,7 +5159,7 @@ function generateLevel(levelNumber, context, mode = 'classic', version = GENERAT
   // V6 liquorice occupies its own stage (never with other v6 obstacles). Liquorice locks
   // block swaps involving their cell until an adjacent match clears them, cap 6.
   // Classic only: daily, timed and endless never receive liquorice.
-  const liquoriceStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && mode === 'classic' && level >= 3 && level % 8 === 4;
+  const liquoriceStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && mode === 'classic' && level >= 3 && level % 9 === 4;
   const liquorice = version >= 6 ? liquoriceStage
     ? witnessedLiquorice(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankLiquorice(size) : null;
@@ -5151,7 +5171,7 @@ function generateLevel(levelNumber, context, mode = 'classic', version = GENERAT
   // V6 marmalade occupies its own stage (never with other v6 obstacles). Marmalade is a
   // single-layer sticky substance cleared by matches over its cell, cap 5.
   // Classic only: daily, timed and endless never receive marmalade.
-  const marmaladeStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && mode === 'classic' && level >= 3 && level % 8 === 5;
+  const marmaladeStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && mode === 'classic' && level >= 3 && level % 9 === 5;
   const marmalade = version >= 6 ? marmaladeStage
     ? witnessedMarmalade(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankMarmalade(size) : null;
@@ -5163,7 +5183,7 @@ function generateLevel(levelNumber, context, mode = 'classic', version = GENERAT
   // V6 frosting occupies its own stage (never with other v6 obstacles). Frosting is a
   // layered obstacle (1-3 layers per cell) consumed one layer per clear, cap 6.
   // Classic only: daily, timed and endless never receive frosting.
-  const frostingStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && mode === 'classic' && level >= 3 && level % 8 === 6;
+  const frostingStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && mode === 'classic' && level >= 3 && level % 9 === 6;
   const frosting = version >= 6 ? frostingStage
     ? witnessedFrosting(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed)
     : blankFrosting(size) : null;
@@ -5175,7 +5195,7 @@ function generateLevel(levelNumber, context, mode = 'classic', version = GENERAT
   // V6 delivery occupies its own stage (never with other v6 obstacles). Delivery
   // cells require a specific gem type matched over them, cap 5.
   // Classic only: daily, timed and endless never receive delivery.
-  const deliveryStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && !frostingStage && mode === 'classic' && level >= 3 && level % 8 === 7;
+  const deliveryStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && !frostingStage && mode === 'classic' && level >= 3 && level % 9 === 7;
   const delivery = version >= 6 ? deliveryStage
     ? witnessedDelivery(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed, palette)
     : blankDelivery(size) : null;
@@ -5187,10 +5207,10 @@ function generateLevel(levelNumber, context, mode = 'classic', version = GENERAT
   // V6 weather hazards occupy cells the witness clears, one hazard type per
   // active weather condition. Storm lightning spreads; other hazards stay put.
   // Classic only: daily, timed and endless never receive weather hazards.
-  const weatherHazardStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && !frostingStage && !deliveryStage && mode === 'classic' && level >= 3 && environment.hazard;
-  const hazards = version >= 6 ? weatherHazardStage
+  const weatherHazardStage = version >= 6 && !shieldStage && !lockedGemStage && !jellyStage && !blockerStage && !chocolateStage && !liquoriceStage && !marmaladeStage && !frostingStage && !deliveryStage && mode === 'classic' && level >= 3 && level % 9 === 8 && environment.hazard;
+  const hazards = version >= 6 ? (weatherHazardStage
     ? witnessedWeatherHazards(board, refillState, palette, weights, blankSpecials(size), proof.witness, seed, environment.hazard)
-    : blankWeatherHazards(size) : null;
+    : blankWeatherHazards(size)) : null;
   const hazardsTotal = hazards ? weatherHazardCount(hazards) : 0;
   if (weatherHazardStage && hazardsTotal) {
     const scoreGoal = goals.objectives.find((goal) => goal.type === 'score');
@@ -5207,7 +5227,8 @@ function generateLevel(levelNumber, context, mode = 'classic', version = GENERAT
       ...(version >= 6 && liquoriceTotal > 0 ? { liquoriceCleared: liquoriceTotal } : {}),
       ...(version >= 6 && marmaladeTotal > 0 ? { marmaladeCleared: marmaladeTotal } : {}),
       ...(version >= 6 && frostingTotal > 0 ? { frostingCleared: frostingTotal } : {}),
-      ...(version >= 6 && deliveryTotal > 0 ? { deliveryCleared: deliveryTotal } : {}) }).complete) throw new Error('objective_quality_failed');
+      ...(version >= 6 && deliveryTotal > 0 ? { deliveryCleared: deliveryTotal } : {}),
+      ...(version >= 6 && hazardsTotal > 0 ? { hazardsCleared: hazardsTotal } : {}) }).complete) throw new Error('objective_quality_failed');
   return {
     id: `v${version}-${mode}-${level}-${context.localDate}-${seed.toString(16)}`,
     generatorVersion: version,
