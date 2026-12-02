@@ -78,10 +78,9 @@ Each was reproduced before the fix and is covered by a test after it.
 
 ## Still open, with the reason
 
-1. **Two Unity projects.** `unity/` (8.6 MB, 433 files) is the project every
-   `build-webgl*.sh` script and `optimized-ci-cd.yml` still points at. `unity-refactored/`
-   (115 MB, 12,738 files) is what the Android and iOS workflows point at. Deleting either
-   breaks a shipping path, so which one is canonical is an owner decision.
+1. **Two Unity projects remain** (8.6 MB and 115 MB, 13,221 tracked files). Neither is
+   built by CI and neither is used by the browser game. They are kept deliberately, not
+   because something needs them. Deleting them would remove ~124 MB from the checkout.
 2. **`assets/match3/` is 90 MB and 9,384 files** for themed gem art. It is referenced by
    the theme configs and the build scripts; moving it to a CDN or Git LFS needs a
    hosting decision.
@@ -96,8 +95,43 @@ Each was reproduced before the fix and is covered by a test after it.
    editorial typography in written documentation, not a code tell, so it was left alone.
    No user-facing UI copy uses them.
 
+## The browser game does not need Unity
+
+The playable web client is `index.html` + `phaser3-game.js` + `styles.css` + `public/`,
+served from an explicit allowlist in `src/server/index.ts`. Nothing in that shell
+references Unity: zero matches for `Build/`, `WebGL/` or `createUnityInstance` in
+`index.html` and `phaser3-game.js`. Gem art falls back to programmatic canvas
+rendering, so the browser game does not need the Unity art pipeline either.
+
+The checked-in Unity build was not a build. Every "binary" was a one-line text
+placeholder:
+
+| File | Size | Contents |
+| --- | --- | --- |
+| `Build/Build/WebGL.data` | 142 B | `Unity WebGL Data File` |
+| `WebGL/Build/WebGL.wasm` | 35 B | `Unity WebGL WASM File (placeholder)` |
+| `WebGL/TemplateData/*.png` | 89-110 B | `# Placeholder for ...` |
+
+Nothing linked to the `/webgl` mount, so no player ever saw them. `create-minimal-webgl-build.sh`
+generated them, and six build scripts silently fell back to copying them, which made a
+broken build look present.
+
 ## Removed
 
 - `downloads/` and `downloads2/`: 942 raw Kenney source packs and 16 zip archives,
   64 MB and 942 tracked files. Nothing referenced them. They duplicated art that is
   already published under `assets/match3/` with its licences in `assets/licenses/`.
+- `Build/` and the placeholder binaries in `WebGL/`: 23 files of fake wasm/data/mem/json
+  and template images. `WebGL/` keeps its real support files (platform configs, the
+  platform selector, and the shared UI/game CSS/JS) because the build scripts copy them.
+- `create-minimal-webgl-build.sh`: the generator of those placeholders.
+- `.github/workflows/android.yml` and `ios.yml`: both built `unity-refactored` and both
+  failed on a missing Unity license.
+- The Unity jobs in `optimized-ci-cd.yml`, `ci-cd.yml` and `daily-package-updates.yml`.
+  `deploy` and `cleanup` no longer wait on them, so removing the jobs does not change
+  when a deployment runs.
+- Six `build-webgl*.sh` scripts no longer fall back to the placeholder build. They exit
+  with a clear message instead, because a Unity WebGL loader cannot run placeholder files.
+
+Both Unity projects (`unity/` and `unity-refactored/`) are still in the tree. They are
+not part of the browser product, and no CI job builds them any more.
