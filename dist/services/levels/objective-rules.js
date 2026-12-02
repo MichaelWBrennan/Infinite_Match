@@ -369,7 +369,7 @@ export function objectiveActions(definition, board, specials, progress, score = 
                         : goal.type === 'clear-chocolate' ? (chocolateResult?.cleared || 0)
                             : goal.type === 'clear-liquorice' ? (liquoriceResult?.liquoriceCleared || 0)
                                 : goal.type === 'clear-marmalade' ? (marmaladeResult?.cleared || 0)
-                                    : goal.type === 'clear-frosting' ? (frostingResult?.cleared || 0)
+                                    : goal.type === 'clear-frosting' ? (frostingResult?.frostingCleared || 0)
                                         : goal.type === 'clear-delivery' ? (deliveryResult?.deliveryCleared || 0)
                                             : goal.type === 'clear-weather-hazards' ? (hazardResult?.hazardCleared || 0)
                                                 : action.collected[goal.gemType] || 0) / goal.target, 0);

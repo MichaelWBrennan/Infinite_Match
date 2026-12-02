@@ -84,7 +84,7 @@ export function applyFrostingClear(result, initialFrosting) {
   // clearFrosting returns a count, not a list, so summing `.length` produced NaN
   // and frosting progress could never advance.
   let totalFrostingHits = 0;
-  for (const event of events) totalFrostingHits += event.frostingHits;
+  for (const event of events) totalFrostingHits += event.frostingHits || 0;
   return { ...result, events, frosting: grid, frostingCleared: totalFrostingHits };
 }
 

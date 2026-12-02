@@ -164,11 +164,21 @@ class PhaserMatch3Game {
             largeText: false,
             reduceAnimations: false,
             haptics: false,
+            impactEffects: true,
             textBoard: false,
-            endlessAutoContinue: false
+            endlessAutoContinue: false,
+            flowEnabled: true,
+            flowSession: 'medium',
+            flowChallenge: 'steady',
+            flowMode: 'auto',
+            weeklyRhythmEnabled: false
         };
+        this.flowHistory = [];
+        this.weeklyRhythmDays = [];
         this.timerInterval = null;
         this.tutorialShown = false;
+        this.coachStatus = 'new';
+        this.coach = null;
         this.powerUps = {
             blast: 3,
             prism: 1,
@@ -215,7 +225,7 @@ class PhaserMatch3Game {
         this.pendingStreaming = null;
 
         // Game worker proxy: offloads CPU-intensive logic to Web Worker thread.
-        this.gameWorker = window.gameWorker || new (window.GameWorkerProxy)();
+        this.gameWorker = window.gameWorker || (typeof window.GameWorkerProxy === 'function' ? new window.GameWorkerProxy() : null);
 
         // Object pools: zero-GC gameplay object recycling.
         // spritePool holds reusable Phaser sprite Game Objects to avoid
@@ -254,15 +264,18 @@ class PhaserMatch3Game {
         console.log('🎮 Initializing Phaser 3 Match-3 Game...');
         const self = this;
         this.loadUserData(); // Local preferences are available on the title, not only after Play.
-        // Lazy-load sound effects (audio is opt-in and off by default).
-        void _getSoundEffects();
+        // Lazy-load sound effects (audio is opt-in and off by default). The
+        // context is never created here; a trusted player gesture unlocks it.
+        const attachSoundEffects = (api) => {
+            if (!api || this.soundEffects) return;
+            this.soundEffects = api.create(this.settings);
+            this.playerUI?.refresh();
+        };
         if (window.InfiniteSoundEffects) {
-            this.soundEffects = window.InfiniteSoundEffects.create(this.settings);
-            if (this.settings.music) {
-                try { this.soundEffects.playMusic('gameplay'); } catch { /* Music is optional; play continues silently. */ }
-            }
+            attachSoundEffects(window.InfiniteSoundEffects);
         } else {
             this.soundEffects = null;
+            void _getSoundEffects().then(attachSoundEffects).catch(() => {});
         }
         this.playerUI = window.InfinitePlayerExperience?.mount(this, document.getElementById('phaser-game-container')) || null;
 
@@ -307,293 +320,69 @@ class PhaserMatch3Game {
     }
 
     preload() {
-        console.log('📦 Preloading Phaser 3 assets...');
-
-        // Stream critical launch resources (standard theme + UI) with programmatic fallback.
-        // Fire-and-forget: Phaser does not await async preload, so textures are applied
-        // as they arrive via applyStreamedTextures()/applyStreamedUiTextures().
-        const criticalResources = [];
-        for (const theme of allThemeUrls(this.config)) {
-            criticalResources.push({ url: theme.url, type: 'blob', priority: 'critical' });
-        }
-        for (const ui of allUiUrls(this.config)) {
-            criticalResources.push({ url: ui.url, type: 'blob', priority: 'critical' });
-        }
-        void this.resourceStreamer.preloadCritical(criticalResources).catch((error) => {
-            console.warn('[ResourceStreamer] Critical preload failed:', error);
-        });
-
-        // Create gem textures programmatically (fallback).
+        console.log('📦 Preparing Infinite Match artwork...');
+        // Artwork is local, deterministic, and shared with the offline exporter.
+        // Do not stream unrelated tile packs over the canonical jewel set.
         this.createGemTextures();
-
-        // Load UI assets
         this.loadUIAssets();
-
-        // Fetch ad mediation config from the server (non-blocking).
         this.fetchAdConfig();
+    }
 
-        // Background prefetch remaining themes during idle time.
-        // Defer when frames are over budget; skip entirely when hard-paused or on slow connections.
-        const remaining = allThemeUrls(this.config).map((t) => ({
-            url: t.url, type: 'blob', priority: 'background',
-        }));
-        const connection = this.perfMonitor ? this.perfMonitor.getConnectionInfo() : null;
-        const skipBackgroundPrefetch = connection
-            ? connection.lowBandwidthMode || connection.quality === 'slow'
-            : false;
-        if (remaining.length && (!this.perfMonitor || !this.perfMonitor.shouldDeferWork()) && !skipBackgroundPrefetch) {
-            void this.resourceStreamer.prefetchBackground(remaining);
-        } else if (remaining.length) {
-            if (skipBackgroundPrefetch) {
-                console.log('📶 Skipping background prefetch: slow connection / data saver');
-            } else {
-                console.log('⏸️ Deferring background prefetch: frames over budget');
-            }
+    refreshGemTextures() {
+        if (!this.scene?.textures) return;
+        if (this.textureAtlas) { this.textureAtlas.destroy(); this.textureAtlas = null; }
+        const list = this.scene.textures.list || {};
+        for (const key of Object.keys(list)) {
+            if (key.startsWith('gem_') || key.startsWith('shield_overlay_')) this.scene.textures.remove(key);
         }
-
-        // Apply streamed textures as they arrive (non-blocking).
-        // Skip when hard-paused to protect gameplay frame time.
-        if (!this.perfMonitor || !this.perfMonitor.isHardPaused()) {
-            void this.applyStreamedTextures();
-            void this.applyStreamedUiTextures();
-        } else {
-            console.log('⏸️ Pausing texture application: frames hard-paused');
-        }
+        this.createGemTextures();
     }
 
     createGemTextures() {
-        if (window.InfinitePlayerExperience && this.scene.textures?.createCanvas) {
-            const drawShieldFrame = (context, shield) => {
-                // The same original numbered frame is used both on instant-play gems
-                // and as fixed terrain above falling gems in staged presentation.
-                context.save();
-                context.strokeStyle = '#e8fbff'; context.lineWidth = shield === 2 ? 4 : 2;
-                context.strokeRect(2, 2, 60, 60);
-                context.fillStyle = '#12354b'; context.fillRect(41, 0, 23, 23);
-                context.fillStyle = '#ffffff'; context.font = 'bold 17px sans-serif';
-                context.textAlign = 'center'; context.textBaseline = 'middle';
-                context.fillText(String(shield), 52, 12); context.restore();
-            };
-
-            // Build a texture atlas so all gem frames share one texture,
-            // letting Phaser batch sprites and cut draw calls dramatically.
-            // Falls back to individual textures if TextureAtlas isn't available
-            // (e.g. VM-sandboxed test execution).
-            if (window.TextureAtlas) {
-                this.textureAtlas = new (window.TextureAtlas)(this.scene, {
-                    size: 64,
-                    padding: 2,
-                    maxAtlasSize: 2048,
-                });
-                void this.textureAtlas.buildFromVisuals(
-                    window.InfinitePlayerExperience.visuals,
-                    window.InfinitePlayerExperience.specialTypes,
-                    window.InfinitePlayerExperience.drawGem,
-                    drawShieldFrame
-                );
-
-                // Shield overlays are drawn directly into atlas frames by buildFromVisuals.
-                // No separate shield textures needed.
-                return;
-            }
-
-            // Fallback: individual canvas textures (VM sandbox, no TextureAtlas).
-            for (const shield of [1, 2]) {
-                const overlay = this.scene.textures.createCanvas(`shield_overlay_${shield}`, 64, 64);
-                drawShieldFrame(overlay.getContext(), shield);
-                overlay.refresh();
-            }
-            for (const type of Object.keys(window.InfinitePlayerExperience.visuals)) {
-                for (const special of [null, ...window.InfinitePlayerExperience.specialTypes]) {
-                    for (const shield of [0, 1, 2]) {
-                        const texture = this.scene.textures.createCanvas(this.gemTexture(type, special, shield), 64, 64);
-                        const context = texture.getContext();
-                        window.InfinitePlayerExperience.drawGem(context, type, special);
-                        if (shield) drawShieldFrame(context, shield);
-                        texture.refresh();
-                    }
-                }
-            }
+        const art = window.InfiniteArt;
+        const visuals = this.gemVisuals || window.InfinitePlayerExperience?.visuals || art?.visuals || {};
+        if (!art || !this.scene.textures?.createCanvas) return;
+        const drawShieldFrame = (context, shield) => art.drawShield(context, shield);
+        // Staged shield overlays are separate from the gem atlas.
+        for (const shield of [1, 2]) {
+            const overlay = this.scene.textures.createCanvas(`shield_overlay_${shield}`, 64, 64);
+            drawShieldFrame(overlay.getContext(), shield);
+            overlay.refresh();
+        }
+        if (window.TextureAtlas) {
+            this.textureAtlas = new window.TextureAtlas(this.scene, { size: 64, padding: 2, maxAtlasSize: 1024 });
+            void this.textureAtlas.buildFromVisuals(visuals, art.specialTypes, art.drawGem, drawShieldFrame);
             return;
         }
-        const gemColors = {
-            red: 0xff6b6b,
-            blue: 0x74b9ff,
-            green: 0x00b894,
-            yellow: 0xfdcb6e,
-            purple: 0xa29bfe,
-            orange: 0xfd79a8
-        };
+        for (const type of Object.keys(visuals)) {
+            for (const special of [null, ...art.specialTypes]) {
+                for (const shield of [0, 1, 2]) {
+                    const texture = this.scene.textures.createCanvas(this.gemTexture(type, special, shield), 64, 64);
+                    const context = texture.getContext();
+                    art.drawGem(context, type, special, visuals);
+                    if (shield) drawShieldFrame(context, shield);
+                    texture.refresh();
+                }
+            }
+        }
+    }
 
-        Object.keys(gemColors).forEach(color => {
-            // Create gem texture
-            const graphics = this.scene.add.graphics();
-            graphics.fillStyle(gemColors[color]);
-            graphics.fillCircle(32, 32, 30);
-            graphics.lineStyle(4, 0xffffff, 0.8);
-            graphics.strokeCircle(32, 32, 30);
-            graphics.generateTexture(`gem_${color}`, 64, 64);
-            graphics.destroy();
-        });
+    canvasTexture(key, draw) {
+        if (!this.scene.textures?.createCanvas) return null;
+        if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+        const texture = this.scene.textures.createCanvas(key, 64, 64);
+        draw(texture.getContext());
+        texture.refresh();
+        return texture;
     }
 
     loadUIAssets() {
-        // Create UI textures
-        const graphics = this.scene.add.graphics();
-        
-        // Power-up textures
-        graphics.fillStyle(0xff6b6b);  // --im-danger
-        graphics.fillRect(0, 0, 64, 64);
-        graphics.generateTexture('powerup_blast', 64, 64);
-
-        graphics.clear();
-        graphics.fillStyle(0x667eea);  // --im-secondary royal periwinkle
-        graphics.fillRect(0, 0, 64, 64);
-        graphics.generateTexture('powerup_prism', 64, 64);
-
-        graphics.clear();
-        graphics.fillStyle(0xfdcb6e);  // --im-tile-yellow
-        graphics.fillRect(0, 0, 64, 64);
-        graphics.generateTexture('powerup_bolt', 64, 64);
-
-        graphics.clear();
-        graphics.fillStyle(0xa29bfe);  // --im-tile-purple
-        graphics.fillRect(0, 0, 64, 64);
-        graphics.generateTexture('powerup_facet', 64, 64);
-
-        graphics.clear();
-        graphics.fillStyle(0xfd79a8);  // --im-tile-orange
-        graphics.fillRect(0, 0, 64, 64);
-        graphics.generateTexture('powerup_mark', 64, 64);
-
-        graphics.clear();
-        graphics.fillStyle(0xffd700);  // --im-gold
-        graphics.fillRect(0, 0, 64, 64);
-        graphics.generateTexture('powerup_nova', 64, 64);
-
-        // Ray: clears a full row — blue with a tail
-        graphics.clear();
-        graphics.fillStyle(0x00cec9);  // --im-tile-cyan
-        graphics.fillRect(0, 0, 64, 64);
-        graphics.generateTexture('powerup_ray', 64, 64);
-
-        // Spectrum: clears all gems of one color — black with colored swirl
-        graphics.clear();
-        graphics.fillStyle(0x2d3436);  // --im-dark
-        graphics.fillRect(0, 0, 64, 64);
-        graphics.generateTexture('powerup_spectrum', 64, 64);
-
-        graphics.destroy();
-    }
-
-    // ----- Resource streaming integration -----
-
-    /**
-     * Apply streamed theme textures over programmatic canvas textures.
-     * Called after createGemTextures() so streamed textures take precedence.
-     */
-    async applyStreamedTextures() {
-        if (!this.streamedTextures) this.streamedTextures = new Map();
-        if (!this.resourceStreamer) this.resourceStreamer = new ResourceStreamer(RESOURCE_CONFIG);
-        const scene = this.scene;
-        if (!scene || !scene.textures) return;
-        const promises = [];
-        for (const theme of allThemeUrls(this.config)) {
-            const objectUrl = this.resourceStreamer.getUrl(theme.url);
-            if (!objectUrl) continue;
-            const promise = this.loadTextureFromBlob(scene, `theme_${theme.themeId}`, objectUrl)
-                .then(() => { this.streamedTextures.set(theme.themeId, true); })
-                .catch(() => { this.streamedTextures.set(theme.themeId, false); });
-            promises.push(promise);
+        const art = window.InfiniteArt;
+        if (!art) return;
+        for (const type of art.boosterTypes) this.canvasTexture(`powerup_${type}`, (context) => art.drawBooster(context, type));
+        for (const kind of art.terrainTypes) {
+            for (const layers of [1, 2, 3]) this.canvasTexture(`terrain_${kind}_${layers}`, (context) => art.drawTerrain(context, kind, layers));
         }
-        await Promise.all(promises);
-    }
-
-    /**
-     * Apply streamed UI textures over programmatic UI textures.
-     */
-    async applyStreamedUiTextures() {
-        if (!this.streamedUiTextures) this.streamedUiTextures = new Map();
-        if (!this.resourceStreamer) this.resourceStreamer = new ResourceStreamer(RESOURCE_CONFIG);
-        const scene = this.scene;
-        if (!scene || !scene.textures) return;
-        const promises = [];
-        for (const ui of allUiUrls(this.config)) {
-            const objectUrl = this.resourceStreamer.getUrl(ui.url);
-            if (!objectUrl) continue;
-            const promise = this.loadTextureFromBlob(scene, `ui_${ui.name}`, objectUrl)
-                .then(() => { this.streamedUiTextures.set(ui.name, true); })
-                .catch(() => { this.streamedUiTextures.set(ui.name, false); });
-            promises.push(promise);
-        }
-        await Promise.all(promises);
-    }
-
-    /**
-     * Stream a theme texture for the given level context. Called when a new
-     * level starts (applyGeneratedDefinition) so the theme's art is ready
-     * before the board renders. Falls back to programmatic rendering if the
-     * stream fails.
-     */
-    async streamThemeTexture(context) {
-        if (!context || !context.season) return false;
-        if (!this.streamedTextures) this.streamedTextures = new Map();
-        if (!this.resourceStreamer) this.resourceStreamer = new ResourceStreamer(RESOURCE_CONFIG);
-        const themeId = context.season;
-        if (this.streamedTextures.has(themeId)) return this.streamedTextures.get(themeId);
-
-        const themeUrl = RESOURCE_CONFIG.themes[themeId] || `textures/gems/${themeId}.png`;
-        const url = RESOURCE_CONFIG.baseUrl
-            ? (RESOURCE_CONFIG.baseUrl.endsWith('/') ? RESOURCE_CONFIG.baseUrl : RESOURCE_CONFIG.baseUrl + '/') + themeUrl
-            : themeUrl;
-        try {
-            await this.resourceStreamer.fetchOne({ url, type: 'blob', priority: 'normal' });
-            const objectUrl = this.resourceStreamer.getUrl(url);
-            if (!objectUrl) return false;
-            const scene = this.scene;
-            if (!scene || !scene.textures) return false;
-            await this.loadTextureFromBlob(scene, `theme_${themeId}`, objectUrl);
-            this.streamedTextures.set(themeId, true);
-            return true;
-        } catch (error) {
-            this.streamedTextures.set(themeId, false);
-            return false;
-        }
-    }
-
-    /**
-     * Load a texture from a blob URL into Phaser's texture manager as a canvas texture.
-     */
-    loadTextureFromBlob(scene, key, blobUrl) {
-        return new Promise((resolve, reject) => {
-            const img = new Image();
-            img.onload = () => {
-                try {
-                    const canvas = scene.textures.createCanvas(key, img.width, img.height);
-                    const ctx = canvas.getContext();
-                    ctx.drawImage(img, 0, 0);
-                    canvas.refresh();
-                    URL.revokeObjectURL(blobUrl);
-                    resolve();
-                } catch (error) {
-                    reject(error);
-                }
-            };
-            img.onerror = () => {
-                URL.revokeObjectURL(blobUrl);
-                reject(new Error(`Failed to decode image: ${blobUrl}`));
-            };
-            img.src = blobUrl;
-        });
-    }
-
-    /**
-     * Return the texture key for a gem type, preferring streamed theme textures
-     * over programmatic canvas textures.
-     */
-    gemTextureKey(type, special = null, shield = 0) {
-        const base = special && window.InfinitePlayerExperience ? `gem_${type}_${special}` : `gem_${type}`;
-        return shield && window.InfinitePlayerExperience ? `${base}_shield${shield}` : base;
     }
 
     create() {
@@ -658,6 +447,8 @@ class PhaserMatch3Game {
         this.setupAnimations();
         this.matchFeedback?.destroy();
         this.matchFeedback = window.InfiniteMatchFeedback?.create(this) || null;
+        this.gameFeel?.destroy();
+        this.gameFeel = window.InfiniteGameFeel?.create(this) || null;
         if (this.playerUI) {
             this.boardResizeObserver?.disconnect();
             // A goal/status row can move the canvas without changing its size.
@@ -668,9 +459,20 @@ class PhaserMatch3Game {
             this.onBoardPointerBounds = () => this.refreshBoardInputBounds();
             for (const type of ['pointerdown', 'touchstart', 'mousedown']) this.playerUI.surface.addEventListener(type, this.onBoardPointerBounds, true);
             this.scene.scale.on('resize', () => this.fitBoardViewport());
+            let lastSurfaceWidth = 0;
+            let lastSurfaceHeight = 0;
             this.boardResizeObserver = new ResizeObserver(() => {
                 const { clientWidth: width, clientHeight: height } = this.playerUI.surface;
-                if (width > 0 && height > 0) { this.game.scale.resize(width, height); this.fitBoardViewport(); }
+                if (width <= 0 || height <= 0) return;
+                // Resizing the canvas on every observation can feed back into the
+                // observed surface and spam ResizeObserver loop errors. Only resize
+                // when the surface actually changed; camera fitting is cheap.
+                if (width !== lastSurfaceWidth || height !== lastSurfaceHeight) {
+                    lastSurfaceWidth = width;
+                    lastSurfaceHeight = height;
+                    this.game.scale.resize(width, height);
+                }
+                this.fitBoardViewport();
             });
             this.boardResizeObserver.observe(this.playerUI.surface);
             this.fitBoardViewport();
@@ -703,7 +505,10 @@ class PhaserMatch3Game {
         if (signedIn && this.getAuthToken()) {
             this.overlayButton(400, 530, 300, 55, 0x9b59b6, 'PvP Versus', () => this.showPvpMenu());
         }
-        if (this.playerUI) this.overlayButton(400, 600, 300, 55, 0x555555, 'Play preferences', () => this.playerUI.showPreferences());
+        if (this.playerUI) {
+            this.overlayButton(400, 600, 300, 55, 0x31536a, 'This week', () => this.showThisWeek());
+            this.overlayButton(400, 660, 300, 55, 0x555555, 'Play preferences', () => this.playerUI.showPreferences());
+        }
 
         // Performance-based quality adjustment after first frame.
         setTimeout(() => this.checkPerformanceAndAdjustQuality(), 2000);
@@ -712,8 +517,12 @@ class PhaserMatch3Game {
     // Adjust rendering quality based on measured performance score (0-100).
     checkPerformanceAndAdjustQuality() {
         if (!this.perfMonitor) return;
-        const report = this.perfMonitor.getReport();
-        const score = report.score;
+        // PerfMonitor exposes getScore(); older/alternate monitors may expose
+        // getReport(). Never let an optional quality probe become a boot error.
+        const score = typeof this.perfMonitor.getScore === 'function'
+            ? this.perfMonitor.getScore()
+            : (typeof this.perfMonitor.getReport === 'function' ? this.perfMonitor.getReport()?.score : null);
+        if (!Number.isFinite(score)) return;
         if (score < 40) {
             // Low-end device: reduce particle count, disable screen shake, lower animation fidelity.
             this.animationsReduced = () => true;
@@ -820,6 +629,8 @@ class PhaserMatch3Game {
         this.liquorice = this.generatedLevel?.generatorVersion >= 6 && this.generatedLevel.liquorice ? this.generatedLevel.liquorice.map((row) => row.slice()) : null;
         this.marmalade = this.generatedLevel?.generatorVersion >= 6 && this.generatedLevel.marmalade ? this.generatedLevel.marmalade.map((row) => row.slice()) : null;
         this.frosting = this.generatedLevel?.generatorVersion >= 6 && this.generatedLevel.frosting ? this.generatedLevel.frosting.map((row) => row.slice()) : null;
+        this.delivery = this.generatedLevel?.generatorVersion >= 6 && this.generatedLevel.delivery ? this.generatedLevel.delivery.map((row) => row.slice()) : null;
+        this.hazards = this.generatedLevel?.generatorVersion >= 6 && this.generatedLevel.hazards ? this.generatedLevel.hazards.map((row) => row.slice()) : null;
 
         if (this.generatedLevel) {
             this.board = this.generatedLevel.board.map((row) => row.slice());
@@ -839,58 +650,46 @@ class PhaserMatch3Game {
         this.playerUI?.assistiveBoard?.sync();
     }
 
-    /** Rules v6 is the default generator version for all classic levels. */
+    /** Rules v6 is the default generator version for classic levels. The level API
+     * only accepts v6 for classic; daily/timed/endless stay on the supported v5 path. */
     requestedRulesVersion(mode) {
-        return globalThis.InfiniteLevels.GENERATOR_VERSION;
+        const latest = globalThis.InfiniteLevels.GENERATOR_VERSION;
+        return mode === 'classic' || mode === undefined ? latest : Math.min(latest, 5);
     }
 
-    /** Render all v6 obstacle overlays on top of gems. Only the family present
-     *  in the current level is drawn; others are null. */
-    // Backward-compatible wrapper: renders only the blocker overlay.
-    renderBlockers() {
-        const grid = this.blockers;
-        const gfx = this.blockerLayer;
-        if (!grid && !gfx?.active) return;
-        if (!gfx?.active) this.blockerLayer = this.scene.add.graphics().setDepth(3);
-        const g = this.blockerLayer;
-        g.clear();
-        if (!grid) return;
-        const fill = 0x0b1020; const stroke = 0xffd166;
-        grid.forEach((row, r) => row.forEach((on, c) => {
-            if (!on) return;
-            const x = this.cellX(c) - this.gemSize / 2;
-            const y = this.cellY(r) - this.gemSize / 2;
-            g.fillStyle(fill, 0.55).fillRoundedRect(x, y, this.gemSize, this.gemSize, 8);
-            g.lineStyle(3, stroke, 1).strokeRoundedRect(x, y, this.gemSize, this.gemSize, 8);
-        }));
-    }
+    /** Render v6 terrain with the same original overlays used by goal chips and exports. */
+    renderBlockers() { this.renderTerrain(); }
 
     renderTerrain() {
+        for (const sprite of this.terrainSprites || []) sprite.destroy();
+        this.terrainSprites = [];
+        if (!this.scene?.add?.image) return;
+        const weather = this.generatedLevel?.context?.weather?.condition;
+        const hazardKind = globalThis.InfiniteLevels?.environmentRules && this.generatedLevel?.context
+            ? globalThis.InfiniteLevels.environmentRules(this.generatedLevel.context).hazard?.type : null;
         const layers = [
-            { layer: 'blockerLayer', grid: this.blockers, fill: 0x0b1020, stroke: 0xffd166, symbol: 'B' },
-            { layer: 'lockedLayer', grid: this.lockedGems, fill: 0x2c3e50, stroke: 0xf1c40f, symbol: 'L' },
-            { layer: 'jellyLayer', grid: this.jelly, fill: 0x3498db, stroke: 0x2980b9, symbol: 'J' },
-            { layer: 'chocolateLayer', grid: this.chocolate, fill: 0x5d4037, stroke: 0x3e2723, symbol: 'C' },
-            { layer: 'liquoriceLayer', grid: this.liquorice, fill: 0x1a1a1a, stroke: 0x4a4a4a, symbol: 'Q' },
-            { layer: 'marmaladeLayer', grid: this.marmalade, fill: 0xff9800, stroke: 0xf57c00, symbol: 'M' },
-            { layer: 'frostingLayer', grid: this.frosting, fill: 0xe3f2fd, stroke: 0x90caf9, symbol: 'F' },
+            { grid: this.blockers, kind: 'blocker' },
+            { grid: this.lockedGems, kind: 'locked' },
+            { grid: this.jelly, kind: 'jelly' },
+            { grid: this.chocolate, kind: 'chocolate' },
+            { grid: this.liquorice, kind: 'liquorice' },
+            { grid: this.marmalade, kind: 'marmalade' },
+            { grid: this.frosting, kind: 'frosting' },
+            { grid: this.delivery, kind: 'delivery' },
+            { grid: this.hazards, kind: hazardKind || 'mist' },
         ];
-        for (const { layer, grid, fill, stroke, symbol } of layers) {
-            const gfx = this[layer];
-            if (!grid && !gfx?.active) continue;
-            if (!gfx?.active) this[layer] = this.scene.add.graphics().setDepth(3);
-            const g = this[layer];
-            g.clear();
+        for (const { grid, kind } of layers) {
             if (!grid) continue;
-            grid.forEach((row, r) => row.forEach((on, c) => {
-                if (!on) return;
-                const x = this.cellX(c) - this.gemSize / 2;
-                const y = this.cellY(r) - this.gemSize / 2;
-                g.fillStyle(fill, 0.55).fillRoundedRect(x, y, this.gemSize, this.gemSize, 8);
-                g.lineStyle(3, stroke, 1).strokeRoundedRect(x, y, this.gemSize, this.gemSize, 8);
-                // Draw the obstacle symbol in the center of the cell.
-                g.fillStyle(stroke, 0.9);
-                g.fillRect(x + this.gemSize * 0.4, y + this.gemSize * 0.4, this.gemSize * 0.2, this.gemSize * 0.2);
+            grid.forEach((row, r) => row.forEach((value, c) => {
+                if (!value) return;
+                const key = `terrain_${kind}_${value}`;
+                if (window.InfiniteArt && this.scene.textures?.createCanvas && !this.scene.textures.exists(key)) {
+                    this.canvasTexture(key, (context) => window.InfiniteArt.drawTerrain(context, kind, value));
+                }
+                const sprite = this.scene.add.image(this.cellX(c), this.cellY(r), key);
+                sprite.setScale(this.gemSize / 64);
+                if (sprite.setDepth) sprite.setDepth(3);
+                this.terrainSprites.push(sprite);
             }));
         }
     }
@@ -950,7 +749,7 @@ class PhaserMatch3Game {
         const result = globalThis.InfiniteLevels.simulateLevelMove(this.generatedLevel,
             { board: this.board, specials: this.specials, shields: this.shields, blockers: this.blockers,
               locked: this.lockedGems, jelly: this.jelly, chocolate: this.chocolate, liquorice: this.liquorice,
-              marmalade: this.marmalade, frosting: this.frosting,
+              marmalade: this.marmalade, frosting: this.frosting, delivery: this.delivery, hazards: this.hazards,
               refillState: this.levelRng.state, objectiveProgress: this.objectiveProgress }, cells, this.matchFeedback?.canStage() === true);
         if (!result) {
             if (cells.length === 4) this.shake([this.gemSprites[cells[0]][cells[1]], this.gemSprites[cells[2]][cells[3]]]);
@@ -961,6 +760,7 @@ class PhaserMatch3Game {
         this.moves--;
         if (this.replayEligible) this.attemptMoves.push(cells.slice());
         this.renderEarnedTransition(result);
+        this.noteFirstPlayMove();
         this.checkEndConditions();
         return result;
     }
@@ -985,6 +785,8 @@ class PhaserMatch3Game {
         if (result.liquorice) this.liquorice = result.liquorice;
         if (result.marmalade) this.marmalade = result.marmalade;
         if (result.frosting) this.frosting = result.frosting;
+        if (result.delivery) this.delivery = result.delivery;
+        if (result.hazards) this.hazards = result.hazards;
         this.levelRng.state = result.refillState;
         this.gemSprites = result.board.map((row, r) => row.map((type, c) => {
             const origin = result.origins[r][c];
@@ -1025,7 +827,13 @@ class PhaserMatch3Game {
     showEarnedFeedback(result) {
         const first = result.events[0];
         if (!this.playerUI || !first) return;
-        if (this.settings.haptics && navigator.vibrate) navigator.vibrate(first.combo ? [15, 25, 15] : 15);
+        if (this.gameFeel) {
+            // The staged renderer emits one bounded impact per wave. When it is
+            // unavailable, the fallback still gets a single deterministic impact.
+            if (!this.matchFeedback?.isActive()) this.gameFeel.wave(first, 0, result.cascades);
+        } else if (this.settings.haptics && navigator.vibrate) {
+            navigator.vibrate(first.combo ? [15, 25, 15] : 15);
+        }
         if (this.matchFeedback || this.namedBoardActive() || this.animationsReduced() || !this.scene.add.graphics) return;
         // Compatibility-only footprint when the staged renderer is unavailable.
         // One soft footprint, not a strobing effect per cascade; no input hit area.
@@ -1116,7 +924,7 @@ class PhaserMatch3Game {
             this.setSelectedGem(this.selectedGem);
             gem.setScale(this.gemScale * 1.08);
             const type = gem.getData('type');
-            this.playerUI?.announce(`Row ${cell[0] + 1}, column ${cell[1] + 1}: ${type} ${window.InfinitePlayerExperience.visuals[type].shape}${gem.getData('special') ? ` · ${window.InfinitePlayerExperience.specialNames[gem.getData('special')]}` : ''}. Space selects; Enter selects or activates.`);
+            this.playerUI?.announce(`Row ${cell[0] + 1}, column ${cell[1] + 1}: ${type} ${window.InfinitePlayerExperience.visuals[type]?.shape || ''}${gem.getData('special') ? ` · ${window.InfinitePlayerExperience.specialNames[gem.getData('special')]}` : ''}. Space selects; Enter selects or activates.`);
         } else if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault(); event.stopPropagation(); this.selectGem(this.gemSprites[row][col], { selectOnly: event.key === ' ' });
             if (this.selectedGem) this.playerUI?.announce(`Selected row ${row + 1}, column ${col + 1}. Choose an adjacent gem.`);
@@ -1399,6 +1207,7 @@ class PhaserMatch3Game {
     }
 
     shake(sprites) {
+        this.gameFeel?.invalid();
         if (this.animationsReduced()) return;
         sprites.forEach(s => {
             const x = s.x;
@@ -1437,6 +1246,7 @@ class PhaserMatch3Game {
         this.moves--;
         const scoreBefore = this.score;
         const chain = this.resolveBoard();
+        this.gameFeel?.pulse(chain);
         this.playSound(chain > 1 ? 'cascade' : 'match');
         if (!this.hasPossibleMove()) {
             this.reshuffleBoard();
@@ -1444,6 +1254,7 @@ class PhaserMatch3Game {
         if (this.playerUI && !this.animationsReduced() && !this.namedBoardActive()) this.inputLockedUntil = Date.now() + 220;
         this.playerUI?.announce(`${this.score - scoreBefore} points${chain > 1 ? ` · ${chain} cascades` : ''}. ${['classic', 'daily'].includes(this.mode) ? `${this.moves} moves left.` : 'Nice match.'}`);
         this.updateUI();
+        this.noteFirstPlayMove();
         this.checkEndConditions();
     }
 
@@ -1590,7 +1401,7 @@ class PhaserMatch3Game {
                 : globalThis.InfiniteLevels.simulateSpecialClear(this.board, this.levelRng.state, this.gemTypes, this.generatedLevel.gemWeights, keys, this.specials, points, false, this.matchFeedback?.canStage() === true);
             if (result) {
                 if (track) this.attemptMoves.push({ receiptId: receipt.receiptId, ...inventoryAction });
-                this.renderEarnedTransition(result, soundCue); this.checkEndConditions();
+                this.renderEarnedTransition(result, soundCue); this.resetCoachHint(); this.checkEndConditions();
             } else this.replayEligible = false;
             return;
         }
@@ -1604,6 +1415,7 @@ class PhaserMatch3Game {
         }
         this.updateUI();
         this.playSound(soundCue);
+        this.resetCoachHint();
         this.checkEndConditions();
     }
 
@@ -2906,14 +2718,14 @@ class PhaserMatch3Game {
                                 definition = cached;
                                 console.log('📦 Level definition served from cache:', number);
                             } else {
-                                definition = globalThis.InfiniteLevels.generateLevel(number, context, mode);
+                                definition = globalThis.InfiniteLevels.generateLevel(number, context, mode, this.requestedRulesVersion(mode));
                                 cacheManager.storeLevelDefinition(number, context, mode, definition).catch(() => {});
                             }
                         } catch (e) {
-                            definition = globalThis.InfiniteLevels.generateLevel(number, context, mode);
+                            definition = globalThis.InfiniteLevels.generateLevel(number, context, mode, this.requestedRulesVersion(mode));
                         }
                     } else {
-                        definition = globalThis.InfiniteLevels.generateLevel(number, context, mode);
+                        definition = globalThis.InfiniteLevels.generateLevel(number, context, mode, this.requestedRulesVersion(mode));
                     }
                 }
             }
@@ -2933,26 +2745,15 @@ class PhaserMatch3Game {
     }
 
     applyGeneratedDefinition(definition, serverTime = null) {
+        this.coach = null;
+        this.playerUI?.renderFirstPlayCoach?.(null);
         this.feedbackEndPending = false;
         this.feedbackResultStars = null;
         this.matchFeedback?.finish('new-definition', false);
+        this.gameFeel?.reset();
         this.soundEffects?.stop();
         if (this.timerInterval) clearInterval(this.timerInterval);
 
-        // Stream the level's theme texture in the background so it's ready
-        // before the board renders. Falls back to programmatic rendering.
-        // Defer when frames are over budget; skip entirely when hard-paused or on slow connections.
-        const connection = this.perfMonitor ? this.perfMonitor.getConnectionInfo() : null;
-        const skipThemeStream = connection ? connection.lowBandwidthMode || connection.quality === 'slow' : false;
-        if (definition?.context?.season && (!this.perfMonitor || (!this.perfMonitor.shouldDeferWork() && !this.perfMonitor.isHardPaused())) && !skipThemeStream) {
-            void this.streamThemeTexture(definition.context);
-        } else if (definition?.context?.season) {
-            if (skipThemeStream) {
-                console.log('📶 Skipping theme texture stream: slow connection / data saver');
-            } else {
-                console.log('⏸️ Deferring theme texture stream: frames over budget or hard-paused');
-            }
-        }
         for (const row of this.gemSprites || []) {
             for (const sprite of row) {
                 if (!sprite) continue;
@@ -2972,6 +2773,11 @@ class PhaserMatch3Game {
         if (this.mode === 'classic' || this.mode === 'timed') this.campaignLevel = Math.max(this.campaignLevel || 1, this.level);
         this.boardSize = definition.boardSize;
         this.gemTypes = definition.gemTypes.slice();
+        if (window.InfiniteArt) {
+            this.gemVisuals = window.InfiniteArt.setContext(definition.context, definition.gemTypes);
+            window.InfinitePlayerExperience?.setVisuals(this.gemVisuals);
+            this.refreshGemTextures();
+        }
         this.levelRng = { state: definition.refillState };
         this.score = 0;
         this.objectiveProgress = definition.generatorVersion >= 4 ? globalThis.InfiniteLevels.initialObjectiveProgress(definition) : null;
@@ -3118,6 +2924,64 @@ class PhaserMatch3Game {
         return Math.min(3600, Math.max(0, Math.floor((Date.now() - (this.runStartedAt || Date.now())) / 1000)));
     }
 
+    // Transparent local flow suggestions. This never changes a board, reward,
+    // price, or energy spend; it only recommends a mode the player may accept.
+    flowRecommendation() {
+        return window.InfinitePlayFlow?.recommend({
+            settings: this.settings,
+            history: this.flowHistory,
+            nowMs: Date.now(),
+        }) || null;
+    }
+
+    recordFlowResult(stars) {
+        if (!window.InfinitePlayFlow || this.settings.flowEnabled === false) return;
+        this.flowHistory = window.InfinitePlayFlow.recordResult(this.flowHistory, {
+            mode: this.mode,
+            stars: Math.max(0, Math.min(3, Math.floor(stars || 0))),
+            seconds: this.runSeconds(),
+            at: Date.now(),
+        });
+    }
+
+    clearFlowHistory() {
+        this.flowHistory = [];
+        this.saveUserData();
+        this.playerUI?.refresh();
+    }
+
+    async playFlowRecommendation() {
+        const recommendation = this.flowRecommendation();
+        if (!recommendation || this.isGameRunning || this.levelStarting || this.powerUpPending || this.endlessCheckpointPending) return false;
+        this.trackEvent('flow_recommendation_accepted', { mode: recommendation.mode });
+        if (recommendation.mode === 'daily') return this.startDaily();
+        if (recommendation.mode === 'endless') return this.startEndless();
+        this.setMode(recommendation.mode);
+        return this.requestStart();
+    }
+
+    // Optional local weekly rhythm. It records only a finished-run UTC day after
+    // explicit opt-in. It grants nothing and is separate from server weekly wins.
+    recordWeeklyRhythmDay() {
+        if (this.settings.weeklyRhythmEnabled !== true || !window.InfiniteWeeklyHub) return;
+        this.weeklyRhythmDays = window.InfiniteWeeklyHub.recordDay(this.weeklyRhythmDays, Date.now());
+    }
+
+    clearWeeklyRhythm() {
+        this.weeklyRhythmDays = [];
+        this.saveUserData();
+        this.playerUI?.refresh();
+    }
+
+    showThisWeek() {
+        const wasRunning = this.isGameRunning && !this.isPaused;
+        if (this.playerUI?.showThisWeek) {
+            this.playerUI.showThisWeek(wasRunning);
+            return;
+        }
+        this.showWeeklyEvent();
+    }
+
     // An endless run has no target, so it is never a level win. The server pays for the score.
     async finishEndless() {
         const score = Math.max(0, Math.floor(this.score + (this.endlessTotalScore || 0)));
@@ -3137,6 +3001,8 @@ class PhaserMatch3Game {
             this.playerUI?.announce('Banking this Endless run. No new energy has been spent yet.');
             const payment = this.submitEndlessRun(score);
             this.rewardSubmission = payment;
+            this.recordFlowResult(0);
+            this.recordWeeklyRhythmDay();
             const result = await payment;
             this.endlessCheckpointBank = false;
             this.saveUserData();
@@ -3162,7 +3028,7 @@ class PhaserMatch3Game {
                 void this.syncAccountFromServer?.();
                 return;
             }
-            this.showEndGameScreen(0, { title: 'Run Over', subtitle });
+            this.showEndGameScreen(0, { title: 'Run Over', subtitle, receipt: true });
         } finally {
             this.endlessCheckpointPending = false;
             this.playerUI?.refresh();
@@ -3227,6 +3093,7 @@ class PhaserMatch3Game {
         this.energyText.setText(`Energy: ${this.energy}/${this.maxEnergy}`);
         this.starsText.setText(this.getAuthToken() ? `Stars: ${this.stars}` : 'Guest · no paid rewards');
         this.playerUI?.refresh();
+        if (this.coach) this.renderFirstPlayCoach();
     }
 
     togglePause() {
@@ -3238,7 +3105,12 @@ class PhaserMatch3Game {
     }
 
     showTutorial() {
-        if (this.playerUI) { this.playerUI.announce(this.usesLevelObjectives() ? 'Complete every goal above. Match 3; 4+ earns specials. Tap specials or swipe them together. Explore has guides; hints are free.' : this.usesEarnedSpecials() ? 'Match 3 to score, 4+ to earn free special gems. Tap a special to activate; swipe specials together to combine. Explore has the guide. Hints are free.' : 'Match three or more. Tap two adjacent gems or swipe. Need help? The Hint button is free.'); this.tutorialShown = true; return; }
+        if (this.playerUI) {
+            this.tutorialShown = true;
+            if (this.coachStatus === 'new' && this.isGameRunning) this.startFirstPlayCoach();
+            else this.playerUI.announce(this.usesLevelObjectives() ? 'Complete every goal above. Match 3; 4+ earns specials. Tap specials or swipe them together. Explore has guides; hints are free.' : this.usesEarnedSpecials() ? 'Match 3 to score, 4+ to earn free special gems. Tap a special to activate; swipe specials together to combine. Explore has the guide. Hints are free.' : 'Match three or more. Tap two adjacent gems or swipe. Need help? The Hint button is free.');
+            return;
+        }
         const tutorial = this.scene.add.text(400, 300, 'Tap gems to match them!', {
             fontSize: '24px',
             fill: '#ffffff',
@@ -3255,6 +3127,109 @@ class PhaserMatch3Game {
         });
         
         this.tutorialShown = true;
+    }
+
+    // First-play coach: presentation-only, skippable, and driven by the player's
+    // own valid move. It reuses free hints and never starts a run or grants rewards.
+    startFirstPlayCoach({ replay = false } = {}) {
+        if (!this.playerUI || !this.isGameRunning || this.mode === 'pvp') return false;
+        if (!replay && this.coachStatus !== 'new') return false;
+        this.coach = { step: 'goal', hint: null };
+        this.renderFirstPlayCoach();
+        this.playerUI.announce('First-play coach: read the goal, ask for a free hint, then make the move yourself. Skip anytime.');
+        return true;
+    }
+
+    renderFirstPlayCoach() {
+        const api = window.InfiniteFirstPlayCoach;
+        if (!this.playerUI?.renderFirstPlayCoach || !api || !this.coach) {
+            this.playerUI?.renderFirstPlayCoach?.(null);
+            return;
+        }
+        const levels = globalThis.InfiniteLevels;
+        const goals = this.usesLevelObjectives() && levels
+            ? levels.objectiveStatus(this.generatedLevel, this.score, this.objectiveProgress).items
+            : null;
+        const payload = api.view({
+            step: this.coach.step,
+            hint: this.coach.hint,
+            goals,
+            score: this.score,
+            targetScore: this.targetScore,
+            earnedSpecials: this.usesEarnedSpecials(),
+        });
+        this.playerUI.renderFirstPlayCoach(payload, {
+            hint: () => this.coachHint(),
+            focus: () => this.focusCoachHint(),
+            skip: () => this.skipFirstPlayCoach(),
+            finish: () => this.finishFirstPlayCoach(),
+        });
+    }
+
+    coachHint() {
+        if (!this.coach) return;
+        const cells = this.showHint();
+        if (!cells) {
+            this.playerUI?.announce('No free hint is available right now. The board has not spent a move.');
+            return;
+        }
+        this.coach = { step: 'hint', hint: Array.from(cells) };
+        this.renderFirstPlayCoach();
+        this.focusCoachHint();
+    }
+
+    // Inventory boosters are separate from the coached first match. If one
+    // changes the board, drop any stale coach hint instead of counting it.
+    resetCoachHint() {
+        if (!this.coach || this.coach.step !== 'hint') return;
+        this.coach = { step: 'goal', hint: null };
+        this.renderFirstPlayCoach();
+    }
+
+    focusCoachHint() {
+        const hint = this.coach?.hint;
+        if (hint && Number.isInteger(hint[0]) && Number.isInteger(hint[1])) this.keyboardCursor = [hint[0], hint[1]];
+        this.playerUI?.focusBoard?.();
+    }
+
+    noteFirstPlayMove() {
+        if (!this.coach) return;
+        this.coachStatus = 'completed';
+        this.coach = { step: 'done', hint: null };
+        this.saveUserData();
+        if (this.isGameRunning) this.renderFirstPlayCoach();
+    }
+
+    skipFirstPlayCoach() {
+        this.coachStatus = 'skipped';
+        this.coach = null;
+        this.saveUserData();
+        this.playerUI?.renderFirstPlayCoach?.(null);
+        this.playerUI?.announce('First-play coach skipped. Hints remain free.');
+        this.playerUI?.focusBoard?.();
+    }
+
+    finishFirstPlayCoach() {
+        this.coachStatus = 'completed';
+        this.coach = null;
+        this.saveUserData();
+        this.playerUI?.renderFirstPlayCoach?.(null);
+        this.playerUI?.focusBoard?.();
+    }
+
+    openFirstPlayCoach(wasRunning = this.isGameRunning && !this.isPaused) {
+        if (this.playerUI && this.isGameRunning) {
+            this.closeOverlay();
+            delete this.playerOverlayResume;
+            if (wasRunning) this.resumeGame();
+            this.startFirstPlayCoach({ replay: true });
+            this.playerUI?.refresh();
+            return;
+        }
+        this.openOverlay('First-play coach');
+        this.overlayText(400, 190, 'The coach appears on your first board. It explains the current goal, shows a free hint, and waits for you to make the move. You can skip it anytime.', { size: 16, width: 650 });
+        this.overlayText(400, 290, 'It never spends moves, starts a run, grants rewards, or changes difficulty. Hints are always free.', { size: 16, width: 650 });
+        this.overlayButton(400, 390, 250, 55, 0x555555, 'Close', () => { this.closeOverlay(); if (!this.isGameRunning) this.showTitleOverlay(); });
     }
 
     playSound(soundType) {
@@ -3289,7 +3264,13 @@ class PhaserMatch3Game {
         this.settings.soundChoiceVersion = window.InfiniteSoundEffects?.SETTINGS_VERSION || 1;
         this.soundEffects?.configure(this.settings);
         if (this.settings.music) {
-            try { this.soundEffects.playMusic('gameplay'); } catch { /* Music start is optional. */ }
+            // Music is independently opt-in: a trusted gesture may unlock the
+            // context even when sound effects are off.
+            try {
+                Promise.resolve(this.soundEffects?.unlock(event)).then((accepted) => {
+                    if (accepted && this.settings.music) this.soundEffects.playMusic('gameplay');
+                }).catch(() => {});
+            } catch { /* Music start is optional. */ }
         } else {
             this.soundEffects?.stopMusic();
         }
@@ -3397,6 +3378,9 @@ class PhaserMatch3Game {
                 // Energy is not restored from localStorage: signed-in energy comes from the server.
                 this.achievements = data.achievements || this.achievements;
                 this.settings = { ...this.settings, ...data.settings, ...(window.InfiniteSoundEffects?.normaliseSettings(data.settings) || { sfx: false, soundChoiceVersion: 1, soundVolume: 0.55 }) };
+                this.flowHistory = window.InfinitePlayFlow?.normalizeHistory(data.flowHistory) || [];
+                this.weeklyRhythmDays = window.InfiniteWeeklyHub?.normalizeDays(data.weeklyRhythmDays) || [];
+                this.coachStatus = window.InfiniteFirstPlayCoach?.normalizeStatus(data.coachStatus) || 'new';
                 console.log('✅ User data loaded');
                 return;
             }
@@ -3409,6 +3393,9 @@ class PhaserMatch3Game {
                     if (cached) {
                         this.achievements = cached.achievements || this.achievements;
                         this.settings = { ...this.settings, ...cached.settings, ...(window.InfiniteSoundEffects?.normaliseSettings(cached.settings) || { sfx: false, soundChoiceVersion: 1, soundVolume: 0.55 }) };
+                        this.flowHistory = window.InfinitePlayFlow?.normalizeHistory(cached.flowHistory) || [];
+                        this.weeklyRhythmDays = window.InfiniteWeeklyHub?.normalizeDays(cached.weeklyRhythmDays) || [];
+                        this.coachStatus = window.InfiniteFirstPlayCoach?.normalizeStatus(cached.coachStatus) || 'new';
                         console.log('✅ User data loaded from cache manager');
                     }
                 } catch (e) { /* ignore cache errors */ }
@@ -3427,6 +3414,9 @@ class PhaserMatch3Game {
                 energy: this.energy,
                 achievements: this.achievements,
                 settings: this.settings,
+                flowHistory: window.InfinitePlayFlow?.normalizeHistory(this.flowHistory) || [],
+                weeklyRhythmDays: window.InfiniteWeeklyHub?.normalizeDays(this.weeklyRhythmDays) || [],
+                coachStatus: window.InfiniteFirstPlayCoach?.normalizeStatus(this.coachStatus) || 'new',
                 lastSaved: Date.now()
             };
             localStorage.setItem('phaser3_game_data', JSON.stringify(data));
@@ -4099,6 +4089,7 @@ class PhaserMatch3Game {
         this.soundEffects?.interrupt();
         this.isPaused = true;
         this.matchFeedback?.finish('pause');
+        this.gameFeel?.reset();
         if (this.timerInterval) {
             clearInterval(this.timerInterval);
         }
@@ -4133,6 +4124,8 @@ class PhaserMatch3Game {
     endGame(deferResultScreen = false, autoContinueEndless = false) {
         if (!this.isGameRunning) return;
         this.isGameRunning = false;
+        this.coach = null;
+        this.playerUI?.renderFirstPlayCoach?.(null);
         this.feedbackEndPending = false;
         this.feedbackResultStars = null;
         const presenting = deferResultScreen && this.mode !== 'endless' && this.matchFeedback?.isActive();
@@ -4150,7 +4143,10 @@ class PhaserMatch3Game {
         // Calculate stars based on score
         let stars = 0;
         stars = this.starsFor(this.score);
+        this.recordFlowResult(stars);
+        this.recordWeeklyRhythmDay();
         this.playSound(stars > 0 ? 'win' : 'loss');
+        this.gameFeel?.celebrate(stars);
         // Level-complete music on a win; gameplay music otherwise.
         try { this.soundEffects?.playMusic(stars > 0 ? 'levelcomplete' : 'gameplay'); } catch { /* Music optional. */ }
         
@@ -4182,7 +4178,7 @@ class PhaserMatch3Game {
         else this.showEndGameScreen(stars);
     }
 
-    showEndGameScreen(stars, { title = null, subtitle = null } = {}) {
+    showEndGameScreen(stars, { title = null, subtitle = null, receipt = false } = {}) {
         this.openOverlay(title || (stars > 0 ? 'Level Complete!' : 'Level Failed'));
         const total = this.mode === 'endless' ? this.score + (this.endlessTotalScore || 0) : this.score;
         this.overlayText(400, 170, `Score: ${total.toLocaleString()}`, { size: 26 });
@@ -4191,10 +4187,189 @@ class PhaserMatch3Game {
         if (stars > 0 && this.mode !== 'daily' && this.mode !== 'endless') {
             this.overlayButton(260, 350, 220, 55, 0x4ecdc4, 'Next Level', () => this.nextLevel());
             this.overlayButton(540, 350, 220, 55, 0x555555, 'Replay', () => this.restartGame());
-        } else {
+        } else if (this.mode === 'endless' || !this.playerUI?.renderLossReview) {
             this.overlayButton(400, 350, 250, 55, 0x4ecdc4, this.mode === 'endless' ? 'New Run' : 'Replay', () => this.restartGame());
         }
         this.overlayButton(400, 435, 250, 55, 0x555555, 'Main Menu', () => this.returnToMenu());
+        if (stars > 0 && this.mode !== 'endless') void this.showKingdomPayoff();
+        if (stars > 0 || receipt) void this.showRewardReceipt();
+        if (stars === 0 && this.mode !== 'endless') this.showLossReview();
+    }
+
+    // Trust receipt: show the server's settled result and any saved offline wins.
+    // It never grants a reward locally; sync reuses the idempotent win queue.
+    async pendingWinCount() {
+        try {
+            const token = this.getAuthToken();
+            if (!token) return 0;
+            if (!window.WinQueue && window.lazyLoad) {
+                try { await window.lazyLoad('win-queue'); } catch { /* Queue is optional. */ }
+            }
+            const playerId = window.WinQueue?.playerIdFromToken(token);
+            if (!playerId) return 0;
+            return window.WinQueue.create(localStorage).pendingFor(playerId, Date.now()).length;
+        } catch { return 0; }
+    }
+
+    async showRewardReceipt({ savedOnly = false } = {}) {
+        const overlay = this.activeOverlay;
+        let result = null;
+        if (!savedOnly) {
+            try { result = await this.rewardSubmission; } catch { result = null; }
+        }
+        const pendingCount = await this.pendingWinCount();
+        if (this.activeOverlay !== overlay) return;
+        const payload = window.InfiniteRewardReceipt?.view({
+            signedIn: !!this.getAuthToken(), mode: this.mode, result, pendingCount,
+        });
+        if (!payload) return;
+        if (this.playerUI?.renderRewardReceipt) {
+            this.playerUI.renderRewardReceipt(payload, {
+                sync: () => this.syncSavedWins(),
+                guide: () => this.showVerificationGuide(),
+            });
+            return;
+        }
+        this.overlayText(400, 480, payload.lines.join(' '), { size: 14, width: 650 });
+    }
+
+    async syncSavedWins() {
+        const overlay = this.activeOverlay;
+        this.setOverlayStatus('Syncing saved wins…');
+        const outcomes = await this.flushPendingWins();
+        if (this.activeOverlay !== overlay) return;
+        this.setOverlayStatus(window.InfiniteRewardReceipt?.syncLines(outcomes) || 'Sync finished.');
+        await this.showRewardReceipt({ savedOnly: overlay?.savedOnly === true });
+    }
+
+    showVerificationGuide() {
+        this.openOverlay('How verification works');
+        this.overlayText(400, 180, 'The server replays classic and daily moves against the paid board. A verified, booster-free win can rank. Booster-assisted wins can earn rewards but stay unranked.', { size: 16, width: 650 });
+        this.overlayText(400, 280, 'A saved win is sent again with the same attempt id. The server pays a settled attempt once and returns the original receipt for a retry.', { size: 16, width: 650 });
+        this.overlayButton(400, 380, 250, 55, 0x555555, 'Close', () => { this.closeOverlay(); if (!this.isGameRunning) this.showTitleOverlay(); });
+    }
+
+    async showSavedWins() {
+        const wasRunning = this.isGameRunning && !this.isPaused;
+        if (wasRunning) this.pauseGame();
+        this.openOverlay('Saved wins');
+        this.overlayButton(400, 500, 250, 55, 0x555555, 'Back', () => { this.closeOverlay(); if (wasRunning) this.resumeGame(); else if (!this.isGameRunning) this.showTitleOverlay(); });
+        const overlay = this.activeOverlay;
+        if (overlay) overlay.savedOnly = true;
+        const pendingCount = await this.pendingWinCount();
+        if (this.activeOverlay !== overlay) return;
+        const payload = window.InfiniteRewardReceipt?.view({ signedIn: !!this.getAuthToken(), mode: this.mode, result: null, pendingCount });
+        if (!payload) return;
+        if (this.playerUI?.renderRewardReceipt) {
+            this.playerUI.renderRewardReceipt(payload, { sync: () => this.syncSavedWins(), guide: () => this.showVerificationGuide() });
+        } else {
+            this.overlayText(400, 240, payload.lines.join(' '), { size: 16, width: 650 });
+        }
+    }
+
+    // Fair loss review: exact remaining goals and a free tip. It never grants a
+    // continue, changes the board, or spends energy until the player presses Retry.
+    showLossReview() {
+        const levels = globalThis.InfiniteLevels;
+        const goals = this.usesLevelObjectives() && levels
+            ? levels.objectiveStatus(this.generatedLevel, this.score, this.objectiveProgress).items
+            : [{ type: 'score', target: this.targetScore, current: this.score }];
+        const payload = window.InfiniteLossReview?.review({
+            mode: this.mode,
+            signedIn: !!this.getAuthToken(),
+            goals,
+            score: this.score,
+            targetScore: this.targetScore,
+            moves: this.moves,
+            movesLimit: this.generatedLevel?.moves ?? levelConfig(this.level, this.mode).moves,
+            time: this.time,
+            timeLimit: this.timeLimit,
+            hintsUsed: this.hintsUsed || 0,
+        });
+        if (!payload) return;
+        if (this.playerUI?.renderLossReview) {
+            this.playerUI.renderLossReview(payload, {
+                retry: () => this.restartGame(),
+                guide: () => this.showLossGuide(),
+            });
+            return;
+        }
+        this.overlayText(400, 480, payload.tip, { size: 15, width: 650 });
+        this.overlayText(400, 520, payload.retryLine, { size: 14, width: 650 });
+    }
+
+    showLossGuide() {
+        this.openOverlay('Level goals');
+        if (this.usesLevelObjectives() && globalThis.InfiniteLevels) {
+            this.overlayText(400, 180, globalThis.InfiniteLevels.objectiveDescription(this.generatedLevel), { size: 18, width: 650 });
+        } else {
+            this.overlayText(400, 180, `Score ${this.targetScore.toLocaleString()} to complete the level.`, { size: 18, width: 650 });
+        }
+        this.overlayText(400, 260, 'Hints are free and prefer unfinished goals. Earned specials come from 4+ matches, never from a purchase.', { size: 16, width: 650 });
+        this.overlayButton(400, 360, 250, 55, 0x555555, 'Back to results', () => this.showEndGameScreen(0));
+    }
+
+    // Post-win meta payoff: show the next server-priced kingdom goal and, when
+    // eligible, renovate without leaving the result screen. This never grants or
+    // prices anything locally; it only reads /api/kingdom and calls /renovate.
+    async showKingdomPayoff({ afterRenovate = false } = {}) {
+        const overlay = this.activeOverlay;
+        if (!this.getAuthToken()) return;
+        let result = null;
+        try { result = await this.rewardSubmission; } catch { result = null; }
+        if (this.activeOverlay !== overlay) return;
+        try {
+            const { ok, data } = await this.fetchJson('/api/kingdom');
+            if (this.activeOverlay !== overlay || !ok || !data.success) return;
+            const payload = {
+                result: afterRenovate ? null : result,
+                kingdomData: data,
+                coins: data.coins,
+                lifetimeStars: data.lifetimeStars,
+            };
+            const callbacks = {
+                renovate: (roomId) => this.payoffRenovate(roomId),
+                openKingdom: () => this.showKingdom(),
+            };
+            if (this.playerUI?.renderKingdomPayoff) {
+                this.playerUI.renderKingdomPayoff(payload, callbacks);
+            } else {
+                const goal = data.nextGoal;
+                if (goal) this.overlayText(400, 480, `${goal.roomName}: ${goal.canRenovate ? 'ready to renovate' : 'keep playing to unlock'}`, { size: 16, width: 650 });
+                this.overlayButton(400, 520, 250, 45, 0x695039, 'Open Kingdom', () => this.showKingdom());
+            }
+        } catch {
+            // The result screen remains usable when the kingdom read is offline.
+        }
+    }
+
+    async payoffRenovate(roomId) {
+        if (this.kingdomPending || !roomId) return;
+        const overlay = this.activeOverlay;
+        this.kingdomPending = true;
+        this.setOverlayStatus('Renovating...');
+        try {
+            const { ok, data } = await this.fetchJson('/api/kingdom/renovate', {
+                method: 'POST',
+                body: JSON.stringify({ roomId }),
+            });
+            if (this.activeOverlay !== overlay) return;
+            if (!ok || !data.success) {
+                this.setOverlayStatus(this.ruleMessage(data.error));
+                return;
+            }
+            const { result } = data;
+            this.setOverlayStatus(`${result.roomId} reached level ${result.level}.${result.milestone ? ' Milestone reward granted.' : ''}`);
+            this.trackEvent('kingdom_renovated', { roomId, level: result.level, source: 'post_win_payoff' });
+            this.gameFeel?.celebrate(1);
+            try { this.soundEffects?.play('inventory'); } catch { /* Optional audio. */ }
+            await this.syncAccountFromServer();
+            await this.showKingdomPayoff({ afterRenovate: true });
+        } catch {
+            if (this.activeOverlay === overlay) this.setOverlayStatus('Could not reach the server. Try again.');
+        } finally {
+            this.kingdomPending = false;
+        }
     }
 
     // Every attempt spends energy on the server first. Nothing resets until the spend succeeds.
@@ -4261,6 +4436,7 @@ class PhaserMatch3Game {
         this.feedbackEndPending = false;
         this.feedbackResultStars = null;
         this.matchFeedback?.destroy();
+        this.gameFeel?.destroy();
         this.soundEffects?.destroy();
         if (this.timerInterval) clearInterval(this.timerInterval);
         this.boardResizeObserver?.disconnect();
