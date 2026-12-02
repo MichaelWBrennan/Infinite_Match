@@ -106,5 +106,10 @@
     "offline:start": "docker-compose -f docker-compose.opensource.yml up -d && npm run dev"
   },
   "type": "module",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "overrides": {
+    "uuid": "11.1.1",
+    "minimatch": "11.0.10",
+    "glob": "15.0.0"
+  }
 }

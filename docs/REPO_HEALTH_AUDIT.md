@@ -84,11 +84,27 @@ Each was reproduced before the fix and is covered by a test after it.
 2. **`assets/match3/` is 90 MB and 9,384 files** for themed gem art. It is referenced by
    the theme configs and the build scripts; moving it to a CDN or Git LFS needs a
    hosting decision.
-3. **22 dependency advisories remain.** `npm audit fix` cleared the critical and five of
-   the eight high findings without a breaking change. What is left (`minio`, `sequelize`,
-   `ws` via `socket.io-adapter`) needs major upgrades. Forcing them rewrites lockfile
-   entries for libraries that own sockets and the ORM, and that should be its own change
-   with its own testing.
+3. **Four advisories remain, all in one `minio` chain** (`minio` -> `query-string` ->
+   `decode-uri-component`, plus `stream-json`). Everything else is cleared: the count went
+   from 25 at the previous commit (`3 high`, `22 moderate`) to 4 (`3 high`, `1 moderate`)
+   without a single downgrade. Three `overrides` did the work and none of them
+   touch the ORM or the sockets:
+
+   | Override | Clears |
+   | --- | --- |
+   | `uuid: 11.1.1` | the moderate `uuid` advisory reached through `sequelize` |
+   | `minimatch: 11.0.10` | the dev-only `minimatch` / `glob` advisories through Jest and nodemon |
+   | `glob: 15.0.0` | the leftover high `glob` advisory |
+
+   The `minio` chain cannot be fixed from here. `minio@8.0.7` is the newest release, and it
+   pins `query-string ^7.1.3` (`decode-uri-component ^0.2.2`) plus `stream-json ^1.8.0`.
+   The patched `decode-uri-component` 0.5.x is ESM-only and `minio` calls it with
+   `require()`, and `stream-json` 3.x deleted the `jsonl/Parser.js` path that
+   `minio/dist/esm/notification.mjs` imports, so both overrides were tried and both broke
+   the server test suite. `npm audit fix` proposes downgrading `minio` to 7.1.3 and
+   `sequelize` to 3.30.0, which breaks the importing code. Fixing this needs an upstream
+   `minio` release; until then the exposure is limited to `src/services/open-source-cloud-services.js`,
+   which is optional cloud storage, not part of the browser game.
 4. **`dist/` is committed** (973 files, 9 MB). It is build output and would normally be
    git-ignored, but the deploy path reads it, so removing it is a deploy change.
 5. **`docs/` prose uses 214 en dashes and curly quotes across 42 files.** That is normal
