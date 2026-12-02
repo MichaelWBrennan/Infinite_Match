@@ -56,10 +56,38 @@ index 7ad62e6..0000000
 -          path: build/Android
 -          retention-days: 30
 diff --git a/.github/workflows/ci-cd.yml b/.github/workflows/ci-cd.yml
-index 78de8df..b40c14a 100644
+index 78de8df..ef81d1f 100644
 --- a/.github/workflows/ci-cd.yml
 +++ b/.github/workflows/ci-cd.yml
-@@ -330,47 +330,10 @@ jobs:
+@@ -98,17 +98,16 @@ jobs:
+     needs: test
+     strategy:
+       matrix:
+-        service: [
+-          api-gateway,
+-          graphql-service,
+-          game-service,
+-          economy-service,
+-          analytics-service,
+-          security-service,
+-          unity-service,
+-          websocket-service,
+-          ai-service
+-        ]
++        # Only services with a docker/<name>/Dockerfile. graphql-service,
++        # websocket-service and unity-service were listed here but never had
++        # one, so those matrix legs failed at the build step.
++        service:
++          - api-gateway
++          - game-service
++          - economy-service
++          - analytics-service
++          - security-service
++          - ai-service
+ 
+     steps:
+     - name: Checkout code
+@@ -330,47 +329,10 @@ jobs:
          webhook_url: ${{ secrets.SLACK_WEBHOOK }}
        if: always()
  
