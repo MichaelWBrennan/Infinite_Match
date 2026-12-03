@@ -86,10 +86,10 @@ export function applyMarmaladeClear(result, initialMarmalade) {
  * cell is cleared by the witness path. Returns { score, collected, marmaladeCleared, events }.
  */
 export function certifyMarmaladeBoard(definition) {
-    const { board, refillState, gemTypes, gemWeights, specials, witness, marmalade } = definition;
+    const { board, refillState, gemTypes, gemWeights, specials, witness } = definition;
     if (!Array.isArray(witness) || witness.length === 0)
         throw new Error('marmalade_certify_no_witness');
-    let state = { board, specials: specials || blankSpecials(board.length), refillState, marmalade };
+    let state = { board, specials: specials || blankSpecials(board.length), refillState };
     let score = 0;
     const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
     let marmaladeCleared = 0;
@@ -103,12 +103,12 @@ export function certifyMarmaladeBoard(definition) {
         const cleared = applyMarmaladeClear(next, state.marmalade || blankMarmalade(board.length));
         state.marmalade = cleared.marmalade;
         marmaladeCleared += cleared.marmaladeCleared || 0;
-        state = { board: next.board, specials: next.specials, refillState: next.refillState, marmalade: cleared.marmalade };
+        state = { board: next.board, specials: next.specials, refillState: next.refillState };
     }
     const remaining = marmaladeCount(state.marmalade || blankMarmalade(board.length));
     if (remaining > 0)
         throw new Error(`marmalade_certify_incomplete:${remaining}`);
-    return { score, collected, marmaladeCleared, witness, events: [] };
+    return { score, collected, marmaladeCleared, events: [] };
 }
 export default {
     validMarmalade, marmaladeCount, blankMarmalade, witnessedMarmalade, clearMarmalade,

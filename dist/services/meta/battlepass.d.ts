@@ -15,7 +15,7 @@ export function validateSeason(raw: any): {
     };
 };
 /** 'upcoming', 'active' or 'ended' for a validated season. */
-export function seasonStatus(season: any, nowMs?: number): "upcoming" | "ended" | "active";
+export function seasonStatus(season: any, nowMs?: number): "active" | "upcoming" | "ended";
 /** The tier a player is on: the highest tier whose XP they have reached. */
 export function currentTier(season: any, xp: any): number;
 /**
@@ -83,12 +83,11 @@ export function progressView(playerEconomy: any, season: any, { owned, nowMs }: 
     };
     tiers: any;
 };
-export { POWERUP_IDS };
+export const POWERUP_IDS: readonly string[];
 export const MAX_COINS_PER_REWARD: 10000;
 export const MAX_ITEMS_PER_REWARD: 10;
 export class BattlePassError extends Error {
     constructor(code: any);
     code: any;
 }
-import { POWERUP_IDS } from '../economy/item-catalog.js';
 //# sourceMappingURL=battlepass.d.ts.map

@@ -73,7 +73,7 @@ export function certifyJellyBoard(definition) {
     const { board, refillState, gemTypes, gemWeights, specials, witness, jelly } = definition;
     if (!Array.isArray(witness) || witness.length === 0)
         throw new Error('jelly_certify_no_witness');
-    let state = { board, specials: specials || blankSpecials(board.length), refillState, jelly };
+    let state = { board, specials: specials || blankSpecials(board.length), refillState };
     let score = 0;
     const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
     let jellyCleared = 0;
@@ -87,12 +87,12 @@ export function certifyJellyBoard(definition) {
         const cleared = applyJellyClear(next, state.jelly || blankJelly(board.length));
         state.jelly = cleared.jelly;
         jellyCleared += cleared.jellyCleared || 0;
-        state = { board: next.board, specials: next.specials, refillState: next.refillState, jelly: cleared.jelly };
+        state = { board: next.board, specials: next.specials, refillState: next.refillState };
     }
     const remaining = jellyCount(state.jelly || blankJelly(board.length));
     if (remaining > 0)
         throw new Error(`jelly_certify_incomplete:${remaining}`);
-    return { score, collected, jellyCleared, witness, events: [] };
+    return { score, collected, jellyCleared, events: [] };
 }
 /** Thread jelly layers through a simulate-style result. Used by match-core's v6
  * transition to decrement jelly on cleared cells and rebuild state. Never mutates input.

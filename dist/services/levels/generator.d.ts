@@ -1,39 +1,12 @@
-export function levelTheme(context: any): {
-    name: any;
-    background: any;
-    accent: any;
-    favorite: any;
-    environmentLabel: string;
-    monthName: string;
-    season: any;
-    holidayNames: any;
-    tileSetSource: any;
-    id: string;
-};
+export function levelTheme(context: any): any;
 /** Cache/seed identity excludes fetch timestamps and small changes within weather bands. */
 export function generationKey(levelNumber: any, context: any, mode?: string, version?: number): string;
 /** Any positive safe level number; bounded difficulty instead of impossible linear score growth. */
 export function generateLevel(levelNumber: any, context: any, mode?: string, version?: number): {
-    witness?: number[][];
-    hazards?: any[][] | null;
-    delivery?: any[][] | null;
     difficulty: string | undefined;
-    theme: {
-        name: any;
-        background: any;
-        accent: any;
-        favorite: any;
-        environmentLabel: string;
-        monthName: string;
-        season: any;
-        holidayNames: any;
-        tileSetSource: any;
-        id: string;
-    };
+    theme: any;
     context: any;
     quality: {
-        verifiedHazards?: any;
-        verifiedDelivery?: any;
         verifiedFrosting?: any;
         verifiedMarmalade?: any;
         verifiedLiquorice?: any;
@@ -85,15 +58,16 @@ export function generateLevel(levelNumber: any, context: any, mode?: string, ver
     generatorVersion: number;
 };
 /** Use the frozen definition's rules, never today's generator version, during an active attempt. */
-export function levelActions(definition: any, board: any, specials: any, progress: any, score?: number, shields?: any, refillState?: any, blockers?: any, lockedGems?: any, jelly?: any, chocolate?: any, liquorice?: any, marmalade?: any, frosting?: any, delivery?: any, hazards?: any): {
+export function levelActions(definition: any, board: any, specials: any, progress: any, score?: number, shields?: any, refillState?: any, blockers?: any, lockedGems?: any, jelly?: any, chocolate?: any, liquorice?: any, marmalade?: any, frosting?: any): {
     cells: number[];
     count: number;
 }[];
 export function simulateLevelMove(definition: any, state: any, cells: any, visualTrace?: boolean): any;
 export function certifyLevel(definition: any): {
+    score: number;
+    witness: number[][];
+} | {
     objectiveProgress: {
-        hazardsCleared?: any;
-        deliveryCleared?: any;
         frostingCleared?: any;
         marmaladeCleared?: any;
         liquoriceCleared?: any;
@@ -112,12 +86,9 @@ export function certifyLevel(definition: any): {
         [k: string]: any;
     };
     jellyCleared: number;
-    witness: any[];
     events: never[];
 } | {
     objectiveProgress: {
-        hazardsCleared?: any;
-        deliveryCleared?: any;
         frostingCleared?: any;
         marmaladeCleared?: any;
         liquoriceCleared?: any;
@@ -136,12 +107,9 @@ export function certifyLevel(definition: any): {
         [k: string]: any;
     };
     chocolateCleared: number;
-    witness: any[];
     events: never[];
 } | {
     objectiveProgress: {
-        hazardsCleared?: any;
-        deliveryCleared?: any;
         frostingCleared?: any;
         marmaladeCleared?: any;
         liquoriceCleared?: any;
@@ -160,12 +128,9 @@ export function certifyLevel(definition: any): {
         [k: string]: any;
     };
     liquoriceCleared: number;
-    witness: any[];
     events: never[];
 } | {
     objectiveProgress: {
-        hazardsCleared?: any;
-        deliveryCleared?: any;
         frostingCleared?: any;
         marmaladeCleared?: any;
         liquoriceCleared?: any;
@@ -184,12 +149,9 @@ export function certifyLevel(definition: any): {
         [k: string]: any;
     };
     marmaladeCleared: number;
-    witness: any[];
     events: never[];
 } | {
     objectiveProgress: {
-        hazardsCleared?: any;
-        deliveryCleared?: any;
         frostingCleared?: any;
         marmaladeCleared?: any;
         liquoriceCleared?: any;
@@ -208,61 +170,9 @@ export function certifyLevel(definition: any): {
         [k: string]: any;
     };
     frostingCleared: number;
-    witness: any[];
     events: never[];
-} | {
-    objectiveProgress: {
-        hazardsCleared?: any;
-        deliveryCleared?: any;
-        frostingCleared?: any;
-        marmaladeCleared?: any;
-        liquoriceCleared?: any;
-        chocolateCleared?: any;
-        jellyCleared?: any;
-        lockedCleared?: any;
-        blockersCleared?: any;
-        shieldsCleared?: any;
-        collected: {
-            [k: string]: any;
-        } | null | undefined;
-    };
-    objectivesComplete: any;
-    score: number;
-    collected: {
-        [k: string]: any;
-    };
-    deliveryCleared: number;
-    witness: any[];
-    events: never[];
-} | {
-    objectiveProgress: {
-        hazardsCleared?: any;
-        deliveryCleared?: any;
-        frostingCleared?: any;
-        marmaladeCleared?: any;
-        liquoriceCleared?: any;
-        chocolateCleared?: any;
-        jellyCleared?: any;
-        lockedCleared?: any;
-        blockersCleared?: any;
-        shieldsCleared?: any;
-        collected: {
-            [k: string]: any;
-        } | null | undefined;
-    };
-    objectivesComplete: any;
-    score: number;
-    collected: {
-        [k: string]: any;
-    };
-    hazardCleared: number;
-    witness: any[];
-    events: never[];
-} | {
-    score: number;
-    witness: number[][];
 };
-export const GENERATOR_VERSION: 6;
+export const GENERATOR_VERSION: 5;
 export const GEM_TYPES: string[];
 export const LEVEL_MODES: string[];
 export { hashSeed, nextRandom, pickGem, matchingCells, legalSwaps, dealPlayableBoard, simulateMove, certifyBoard } from "./match-core.js";

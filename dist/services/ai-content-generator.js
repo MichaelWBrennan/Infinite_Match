@@ -399,7 +399,7 @@ Return JSON with:
   ],
   "moves": 25,
   "timeLimit": null,
-  "powerUps": ["ray", "blast"],
+  "powerUps": ["rocket", "bomb"],
   "theme": "generated_theme",
   "estimatedDuration": 120,
   "difficultyCurve": 0.7

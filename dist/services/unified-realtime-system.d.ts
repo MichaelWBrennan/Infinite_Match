@@ -5,7 +5,7 @@
 export class UnifiedRealtimeSystem {
     constructor(io?: null);
     logger: Logger;
-    supabase: (() => never) | {
+    supabase: {
         from(table: any): {
             select(columns: any): {
                 select(columns?: string): /*elided*/ any;
@@ -188,7 +188,7 @@ export class UnifiedRealtimeSystem {
                 }>;
             };
         };
-    };
+    } | (() => never);
     weatherService: WeatherService;
     calendarService: RealtimeCalendarService;
     eventService: RealtimeEventService;
@@ -314,7 +314,7 @@ export class UnifiedRealtimeSystem {
     /**
      * Get time of day category
      */
-    getTimeOfDay(hour: any): "morning" | "afternoon" | "evening" | "night";
+    getTimeOfDay(hour: any): "night" | "morning" | "afternoon" | "evening";
     /**
      * Get day type
      */

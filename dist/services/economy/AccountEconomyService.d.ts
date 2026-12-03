@@ -103,7 +103,7 @@ export class AccountEconomyService {
      */
     initializeInventory(): {
         powerups: {
-            blast: {
+            bomb: {
                 id: string;
                 name: string;
                 count: number;
@@ -111,7 +111,7 @@ export class AccountEconomyService {
                 type: string;
                 rarity: string;
             };
-            ray: {
+            rocket: {
                 id: string;
                 name: string;
                 count: number;
@@ -119,7 +119,7 @@ export class AccountEconomyService {
                 type: string;
                 rarity: string;
             };
-            prism: {
+            rainbow: {
                 id: string;
                 name: string;
                 count: number;
@@ -127,7 +127,7 @@ export class AccountEconomyService {
                 type: string;
                 rarity: string;
             };
-            bolt: {
+            lightning: {
                 id: string;
                 name: string;
                 count: number;
@@ -135,7 +135,7 @@ export class AccountEconomyService {
                 type: string;
                 rarity: string;
             };
-            mark: {
+            target: {
                 id: string;
                 name: string;
                 count: number;
@@ -143,7 +143,7 @@ export class AccountEconomyService {
                 type: string;
                 rarity: string;
             };
-            facet: {
+            diamond: {
                 id: string;
                 name: string;
                 count: number;
@@ -151,23 +151,7 @@ export class AccountEconomyService {
                 type: string;
                 rarity: string;
             };
-            nova: {
-                id: string;
-                name: string;
-                count: number;
-                maxCount: number;
-                type: string;
-                rarity: string;
-            };
-            shift: {
-                id: string;
-                name: string;
-                count: number;
-                maxCount: number;
-                type: string;
-                rarity: string;
-            };
-            hammer: {
+            star: {
                 id: string;
                 name: string;
                 count: number;
@@ -185,7 +169,15 @@ export class AccountEconomyService {
                 type: string;
                 rarity: string;
             };
-            spectrum: {
+            color_bomb: {
+                id: string;
+                name: string;
+                count: number;
+                maxCount: number;
+                type: string;
+                rarity: string;
+            };
+            striped_candy: {
                 id: string;
                 name: string;
                 count: number;
@@ -558,21 +550,6 @@ export class AccountEconomyService {
      */
     creditBoosterGift(playerId: any, giftId: any, boosterId: any, amount?: number, nowMs?: number): Promise<any>;
     /**
-     * Credits one lives gift to the receiver, once per giftId. Lives are capped at the player's
-     * max (VIP-aware), so `credited` can be less than `amount` (or 0) when the receiver is full.
-     * Saved in one write.
-     */
-    creditLivesGift(playerId: any, giftId: any, amount?: number, nowMs?: number): Promise<any>;
-    /** Returns the player's card collection ({ cardId: count }). */
-    getCardCollection(playerId: any): Promise<any>;
-    /** Replaces the player's card collection (used after pack opening / conversion). */
-    setCardCollection(playerId: any, cards: any): Promise<any>;
-    /**
-     * Adds cards to the player's collection. Returns the updated collection.
-     * cards: array of { cardId, count }
-     */
-    addCards(playerId: any, cards: any): Promise<any>;
-    /**
      * Grants one guild-milestone reward of coins, once per milestone key for this player (S3).
      * Like the weekly event, it refuses rather than clip when the coin wallet would overflow, so
      * the player can claim later. Nothing is granted on a retry.
@@ -682,12 +659,6 @@ export class AccountEconomyService {
         };
         version: string;
     };
-    /**
-     * Get all player economies (for retention analytics, segmentation, win-back).
-     * Returns a Map of playerId -> economy. Uses the in-memory cache which is
-     * populated as players log in and play.
-     */
-    getAllPlayerEconomies(): Promise<Map<any, any>>;
 }
 import { AsyncLocalStorage } from 'node:async_hooks';
 //# sourceMappingURL=AccountEconomyService.d.ts.map

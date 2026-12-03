@@ -98,28 +98,28 @@ export class PurchaseManager {
                 isActive: boolean;
                 consumable: boolean;
             };
-            blast_boost: {
+            bomb_boost: {
                 id: string;
                 name: string;
                 type: string;
                 price: number;
                 currency: string;
                 rewards: {
-                    blast_boost: number;
+                    bomb_boost: number;
                 };
                 description: string;
                 category: string;
                 isActive: boolean;
                 consumable: boolean;
             };
-            prism_boost: {
+            rainbow_boost: {
                 id: string;
                 name: string;
                 type: string;
                 price: number;
                 currency: string;
                 rewards: {
-                    prism_boost: number;
+                    rainbow_boost: number;
                 };
                 description: string;
                 category: string;
@@ -328,28 +328,28 @@ export class PurchaseManager {
                 isActive: boolean;
                 consumable: boolean;
             };
-            blast_boost: {
+            bomb_boost: {
                 id: string;
                 name: string;
                 type: string;
                 price: number;
                 currency: string;
                 rewards: {
-                    blast_boost: number;
+                    bomb_boost: number;
                 };
                 description: string;
                 category: string;
                 isActive: boolean;
                 consumable: boolean;
             };
-            prism_boost: {
+            rainbow_boost: {
                 id: string;
                 name: string;
                 type: string;
                 price: number;
                 currency: string;
                 rewards: {
-                    prism_boost: number;
+                    rainbow_boost: number;
                 };
                 description: string;
                 category: string;
@@ -644,28 +644,28 @@ export class PurchaseManager {
                 isActive: boolean;
                 consumable: boolean;
             };
-            blast_boost: {
+            bomb_boost: {
                 id: string;
                 name: string;
                 type: string;
                 price: number;
                 currency: string;
                 rewards: {
-                    blast_boost: number;
+                    bomb_boost: number;
                 };
                 description: string;
                 category: string;
                 isActive: boolean;
                 consumable: boolean;
             };
-            prism_boost: {
+            rainbow_boost: {
                 id: string;
                 name: string;
                 type: string;
                 price: number;
                 currency: string;
                 rewards: {
-                    prism_boost: number;
+                    rainbow_boost: number;
                 };
                 description: string;
                 category: string;
