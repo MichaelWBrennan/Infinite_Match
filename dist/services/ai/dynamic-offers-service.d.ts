@@ -112,7 +112,7 @@ export class DynamicOffersService {
      * O(1) lookup via offerIndex Map.
      */
     markClaimed(playerId: any, offerId: any): boolean;
-    getPriceTier(priceCents: any): "whale" | "budget" | "standard" | "premium";
+    getPriceTier(priceCents: any): "standard" | "whale" | "budget" | "premium";
     explainPricing({ ltvScore, churnRisk, monetizationAcceptance }: {
         ltvScore: any;
         churnRisk: any;

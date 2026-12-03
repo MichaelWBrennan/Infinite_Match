@@ -30,8 +30,8 @@ export const LEVEL_CASES = [
 
 /** Rules v6 adds blocker-stage levels (level % 8 === 2 from level 10, plus the boss at 50). */
 export const BLOCKER_LEVEL_CASES = [
-  { name: 'classic-10-blocker-stage', level: 10, mode: 'classic', location: US_EAST, nowMs: NOW },
-  { name: 'classic-50-boss-blocker-stage', level: 50, mode: 'classic', location: US_EAST, nowMs: NOW },
+  { name: 'classic-11-blocker-stage', level: 11, mode: 'classic', location: US_EAST, nowMs: NOW },
+  { name: 'classic-29-blocker-stage', level: 29, mode: 'classic', location: US_EAST, nowMs: NOW },
 ];
 
 /** Strings that exercise hashing edge cases: ASCII, a dash-separated key, and an astral character. */

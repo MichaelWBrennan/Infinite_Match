@@ -36,7 +36,7 @@ import verifiedCompetitionRoutes from '../routes/verified-competition.js';
 import weatherEventsRoutes from '../routes/weather-events.js';
 import realtimeRoutes from '../routes/realtime.js';
 import asoRoutes from '../routes/aso-routes.js';
-import { router as multiplayerRoutes, initializeMultiplayerServices, getRoomManager, getSessionManager, getAntiCheatSystem } from '../routes/multiplayer.js';
+import { router as multiplayerRoutes, initializeMultiplayerServices, getRoomManager, getSessionManager, getAntiCheatSystem, getTournamentManager } from '../routes/multiplayer.js';
 import playerAccountRoutes from '../routes/player-accounts.js';
 import authRoutes from '../routes/auth.js';
 import accountEconomyRoutes from '../routes/account-economy.js';
@@ -92,6 +92,7 @@ const ROOT_GAME_ASSETS = new Set([
   'platform-detection.js',
   'shared-game.js',
   'shared-ui.css',
+  'unified.css',
   'test-phaser3.html',
 ]);
 
@@ -412,11 +413,11 @@ class GameServer {
     this.app.use('/api/weather', weatherEventsRoutes);
     // Infinite Mode: endless progression, paragon, prestige, perpetual events.
     this.app.use('/api/infinite-mode', infiniteModeRoutes);
-// CRM: operator-only campaign management. Requires ADMIN_API_TOKEN.
-this.app.use('/api/crm', crmRoutes);
+    // CRM: operator-only campaign management. Requires ADMIN_API_TOKEN.
+    this.app.use('/api/crm', crmRoutes);
 
-// Not mounted:
-// - economy: its write routes would reopen the exploits fixed in account-economy.
+    // Not mounted:
+    // - economy: its write routes would reopen the exploits fixed in account-economy.
 
     // Platform-specific API routes
     this.setupPlatformRoutes();

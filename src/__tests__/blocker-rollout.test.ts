@@ -54,7 +54,8 @@ describe('blockers are classic-only', () => {
   });
 
   test('a classic v6 level at a blocker stage still carries blockers', () => {
-    const d = generatedLevel({ level: 10, mode: 'classic', location: loc, rulesVersion: 6 } as any, NOW);
+    // Blocker stage is level % 9 === 2, so level 11 is the first one.
+    const d = generatedLevel({ level: 11, mode: 'classic', location: loc, rulesVersion: 6 } as any, NOW);
     expect(blockerCount(d.blockers)).toBeGreaterThan(0);
   });
 });
@@ -62,7 +63,7 @@ describe('blockers are classic-only', () => {
 describe('client opt-in for rules v6', () => {
   function loadClient() {
     const files = ['public/js/procedural-levels.js', 'public/js/level-location.js', 'public/js/sound-effects.js',
-      'public/js/player-experience.js', 'public/js/assistive-board.js', 'public/js/match-feedback.js', 'phaser3-game.js'];
+      'public/js/art-direction.js', 'public/js/player-experience.js', 'public/js/assistive-board.js', 'public/js/match-feedback.js', 'phaser3-game.js'];
     const sandbox: any = {
       console: { log() {}, info() {}, error() {}, warn() {} },
       navigator: {}, Intl, Date, URLSearchParams, AbortSignal,
@@ -85,10 +86,12 @@ describe('client opt-in for rules v6', () => {
     expect(game.requestedRulesVersion(undefined)).toBe(6);
   });
 
-  test('daily, timed and endless use v6 rules too (obstacles are classic-only)', () => {
+  test('daily, timed and endless request the v5 path the level API accepts', () => {
     const { sandbox, game } = loadClient();
     sandbox.location = { search: '?blockers=1' };
-    for (const mode of ['daily', 'timed', 'endless']) expect(game.requestedRulesVersion(mode)).toBe(6);
+    // The server refuses v6 outside classic, so a v6 request here would make the
+    // daily card and flow's daily suggestion fail with unsupported_rules_version.
+    for (const mode of ['daily', 'timed', 'endless']) expect(game.requestedRulesVersion(mode)).toBe(5);
   });
 
   test('the server wiring passes the mode and the flag at every call site', () => {
