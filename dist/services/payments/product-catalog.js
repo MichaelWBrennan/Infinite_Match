@@ -128,13 +128,13 @@ export const PRODUCTS = Object.freeze({
         // Purchased with coins in-game via the PvP booster route, not sold for USD in the shop
         pvpBooster: true,
     }),
-    pvp_booster_spectrum: Object.freeze({
+    pvp_booster_color_bomb: Object.freeze({
         kind: 'consumable',
         priceCents: 79,
         currency: 'usd',
-        label: 'PvP Booster: Spectrum',
+        label: 'PvP Booster: Color Bomb',
         grants: Object.freeze({ currency: 'coins', amount: 0 }),
-        skus: sku('pvp_booster_spectrum'),
+        skus: sku('pvp_booster_color_bomb'),
         // Purchased with coins in-game via the PvP booster route, not sold for USD in the shop
         pvpBooster: true,
     }),

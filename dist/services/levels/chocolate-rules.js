@@ -143,7 +143,7 @@ export function certifyChocolateBoard(definition) {
     const { board, refillState, gemTypes, gemWeights, specials, witness, chocolate } = definition;
     if (!Array.isArray(witness) || witness.length === 0)
         throw new Error('chocolate_certify_no_witness');
-    let state = { board, specials: specials || blankSpecials(board.length), refillState, chocolate };
+    let state = { board, specials: specials || blankSpecials(board.length), refillState };
     let score = 0;
     const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
     let chocolateCleared = 0;
@@ -157,12 +157,12 @@ export function certifyChocolateBoard(definition) {
         const cleared = applyChocolateClear(next, state.chocolate || blankChocolate(board.length));
         state.chocolate = cleared.chocolate;
         chocolateCleared += cleared.chocolateCleared || 0;
-        state = { board: next.board, specials: next.specials, refillState: next.refillState, chocolate: cleared.chocolate };
+        state = { board: next.board, specials: next.specials, refillState: next.refillState };
     }
     const remaining = chocolateCount(state.chocolate || blankChocolate(board.length));
     if (remaining > 0)
         throw new Error(`chocolate_certify_incomplete:${remaining}`);
-    return { score, collected, chocolateCleared, witness, events: [] };
+    return { score, collected, chocolateCleared, events: [] };
 }
 export default {
     validChocolate, chocolateCount, blankChocolate, witnessedChocolate, spreadChocolate,

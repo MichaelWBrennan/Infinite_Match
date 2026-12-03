@@ -80,11 +80,9 @@ export function applyFrostingClear(result, initialFrosting) {
             visual.after.frosting = grid.map((row) => row.slice());
         return { ...event, frostingHits: cleared.cleared };
     });
-    // clearFrosting returns a count, not a list, so summing `.length` produced NaN
-    // and frosting progress could never advance.
     let totalFrostingHits = 0;
     for (const event of events)
-        totalFrostingHits += event.frostingHits || 0;
+        totalFrostingHits += event.frostingHits.length;
     return { ...result, events, frosting: grid, frostingCleared: totalFrostingHits };
 }
 /** Certify a frosting level: run the no-inventory witness and confirm every frosting
@@ -94,7 +92,7 @@ export function certifyFrostingBoard(definition) {
     const { board, refillState, gemTypes, gemWeights, specials, witness, frosting } = definition;
     if (!Array.isArray(witness) || witness.length === 0)
         throw new Error('frosting_certify_no_witness');
-    let state = { board, specials: specials || blankSpecials(board.length), refillState, frosting };
+    let state = { board, specials: specials || blankSpecials(board.length), refillState };
     let score = 0;
     const collected = Object.fromEntries(gemTypes.map((color) => [color, 0]));
     let frostingCleared = 0;
@@ -108,12 +106,12 @@ export function certifyFrostingBoard(definition) {
         const cleared = applyFrostingClear(next, state.frosting || blankFrosting(board.length));
         state.frosting = cleared.frosting;
         frostingCleared += cleared.frostingCleared || 0;
-        state = { board: next.board, specials: next.specials, refillState: next.refillState, frosting: cleared.frosting };
+        state = { board: next.board, specials: next.specials, refillState: next.refillState };
     }
     const remaining = frostingCount(state.frosting || blankFrosting(board.length));
     if (remaining > 0)
         throw new Error(`frosting_certify_incomplete:${remaining}`);
-    return { score, collected, frostingCleared, witness, events: [] };
+    return { score, collected, frostingCleared, events: [] };
 }
 export default {
     validFrosting, frostingCount, blankFrosting, witnessedFrosting, clearFrosting,
